@@ -258,7 +258,7 @@ def derle():
     (CIKTI / "llms.txt").write_text(
         "# KairoMesh — Kairodyne Dynamics\n\n> " + SAYFALAR[0][3] + "\n\n"
         "Durum: araştırma prototipi. Simülasyon ölçümleri ve otomatik testler yayımlandı; gerçek telefonlarla saha tatbikatı ve bağımsız güvenlik denetimi henüz yapılmadı.\n\n"
-        "Kaynak kod: https://github.com/kairodynedynamics/kairo-mesh (kaynak kodu incelemeye açık; kullanım, dağıtım ve entegrasyon lisansa bağlı)\n\n## Sayfalar\n\n" +
+        "Kaynak kod: https://github.com/kairodynedynamics/kairo-mesh (KairoMesh Kaynak Erişim Lisansı 1.0. Açık kaynak değildir; 2 Aralık 2026'dan beri AGPL-3.0 değildir. Kod yalnız inceleme, denetim ve akademik çalışma için görülebilir; canlı ve ticari kullanım, dağıtım, başka uygulamaya gömme ve barındırma yazılı lisansa bağlı)\n\n## Sayfalar\n\n" +
         "".join(f"- [{ad}]({ALAN}/{'' if d == 'index' else d}): {ack}\n" for d, ad, _, ack in SIRKET + SAYFALAR + EK_SAYFALAR), encoding="utf-8")
     (CIKTI / "netlify.toml").write_text(
         '[build]\n  publish = "."\n\n[build.processing.html]\n  pretty_urls = true\n\n' +
