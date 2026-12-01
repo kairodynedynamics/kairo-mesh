@@ -1,0 +1,107 @@
+[
+ {
+  "tarih": "2026-11-30",
+  "baslik": "0.7.0: uzun menzil ve kilitli ekranda taşıma",
+  "metin": "Android uygulaması artık en yüksek verici gücünde yayın yapıyor ve destekleyen telefonlarda Bluetooth 5 uzun menzil kipini (Coded PHY) kendiliğinden kullanıyor. Android telefonlar ayrıca, ekranı kilitli ya da uygulaması iOS tarafından kapatılmış iPhone'ları uyandıran bir işaret yayımlıyor; iPhone bu işareti duyunca uyanıp yardım çağrılarını taşıyor. Bütün alışveriş eskisi gibi mühürlü: çağrıyı yalnızca kurum açabilir. Bu özellikler henüz gerçek cihazlarla ölçülmedi; menzil rakamları saha tatbikatından sonra yayımlanacak."
+ },
+ {
+  "tarih": "2026-11-23",
+  "baslik": "0.6.2: yalnız doğal afetler için",
+  "metin": "KairoMesh'in kapsamı netleşti: deprem, sel, heyelan gibi şebekenin gerçekten çöktüğü doğal afetler. Günlük acil durumlar için değil; şebeke varken 112 aranır ve uygulama ekranın en üstünde bunu söyler. Ekranın başlığı artık 'Afet yardım çağrısı'. Durum düğmeleri afete göre yeniden yazıldı: Enkaz altındayım, Yaralı var, Yangın / gaz (afetten sonra yangın ya da gaz kaçağı), Başka afet acili (sel, heyelan, mahsur kalma). Su, yiyecek ve barınak gibi ihtiyaç bildirimleri kaldırıldı: uygulama yalnız hayati kurtarma çağrısı taşır."
+ },
+ {
+  "tarih": "2026-11-23",
+  "baslik": "0.6.1: daha net, daha dokunulası acil ekranı",
+  "metin": "Android ve iOS'ta acil ekranı yeniden tasarlandı. Adımlar numaralı beyaz kartlarda: 1 Ne oldu, 2 Kaç kişisiniz, 3 Yanınızda, 4 Ya da kısaca yazın. Dört hayati durum düğmesi seçilince dolu kırmızıya döner ve öne çıkar. Kişi sayısı bitişik −/+ düğmeleriyle değişir, yanınızdakiler kapsül düğmelerle seçilir. Gönder düğmesi ekrandaki tek yükseltilmiş öğedir. 5 saniyelik geri sayım artık opak bir katmanda, büyük bir halka içinde. Arkasındaki hiçbir şeye yanlışlıkla dokunulamaz. Her dokunuş hafifçe küçülüp yaylanarak karşılık verir; seçimde, gönderirken ve iptalde kısa titreşim var. Telefonda hareket azaltma açıksa animasyonlar kapanır. Ağ durumu renkli bir rozetle gösterilir. Sitedeki uygulama görselleri yeni ekranla yenilendi."
+ },
+ {
+  "tarih": "2026-11-21",
+  "baslik": "0.6.0: dağıtıma hazırlık, karşı tarafın gözüyle",
+  "metin": "Uygulamayı çürütmekle görevli bağımsız bir inceleme 25 bulgu çıkardı; mantıklı olanlar düzeltildi. Telefonun taşıdığı çağrılar artık diske yazılıyor: uygulama kapansa ya da telefon yeniden başlasa da kaybolmuyor. Ekran 'gönderildi' demiyor, olanı söylüyor: 'telefonunuzda hazır, henüz kimseye ulaşmadı', 'yakındaki N telefona veriliyor' ya da 'kuruma gönderiliyor'. Yanlışlıkla basılan 'Güvendeyim' ya da düzeltme tek dokunuşla geri alınıyor. İnternet varsa Bluetooth izni olmadan da çağrı gidiyor. Konum araması ekran kilitlense de sürüyor. Saati sıfırlanmış bir telefonun çağrısı reddedilmiyor, işaretleniyor. Dağıtılan Android sürümü artık imzalı ve test kancası içermiyor; iOS için gizlilik bildirimi eklendi. Gizlilik ve KVKK sayfası yayında. Her telefon artık aynı gönderenden saatte en çok 3 acil zarf kabul ediyor; simülasyonda bu sınır sel saldırısına karşı gerçek çağrıların ulaşma oranını %37,8'den %51,1'e çıkardı."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Yeni KairoMesh uygulaması: enkaz altında kullanılabilsin diye",
+  "metin": "Android ve iOS'ta aynı yeni ekran: açık gri, göz almayan ama karanlıkta okunan tema; dört büyük hayati durum düğmesi; seçilen her şey yazıyla gösterilir ve tek dokunuşla geri alınır; gönderilecek bilgilerin özeti; yanlış dokunuşa karşı 5 saniyelik İPTAL; 'yanlışlıkla gönderdim' düzeltmesi; kurtarıcılar için sesli sinyal; ekran kararmaz. Tasarım gerekçeleri docs/08'de."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Sahte ihbar analizi ve kurum panosunda uyarı işaretleri",
+  "metin": "Kaynak kodu değiştiren biri kendi çağrısında yalan yazabilir ama başkasının çağrısını okuyamaz, değiştiremez, sahte makbuz ya da sahte kurum kodu üretemez. Kurum panosu artık şüpheli çağrıları işaretliyor: uygulamanın kuralıyla tutmayan aciliyet (değiştirilmiş uygulama), aynı cihazdan çok çağrı, birçok cihazdan aynı metin, gönderenin geri çektiği çağrı. Hiçbir çağrı gizlenmez. Ayrıntı docs/09'da."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Android 14'te imza doğrulama düzeltildi",
+  "metin": "Android 14'ün kripto sağlayıcısında Ed25519 yok; bu yüzden kurum kodları ve imzalı duyurular gerçek telefonlarda reddediliyordu. Bağımlılıksız bir RFC 8032 doğrulayıcısı eklendi ve resmî test vektörleriyle sınandı."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Yeni ad, logo ve simgeler: KairoMesh",
+  "metin": "Ürünün adı tek kelime: KairoMesh. Logo ürünün kendisini anlatıyor: enkaz altındaki telefondan çıkan çağrı telefondan telefona atlayıp internete ulaşan telefona gider."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Deprem simülasyonu: enkaz altından gelen çağrı",
+  "metin": "4.000 kişilik, merkezinde şebekenin çöktüğü bir deprem senaryosunda ürünün kendi kodu ve kurum sunucusuyla ölçüm yapıldı. Uygulama nüfusun %10'unda yüklüyken uygulaması olanların çağrılarının %53'ü 3 saatte, %90'ı 12 saatte kuruma ulaşıyor; %20'sinde yüklüyken 3 saatte %72. Bugün aynı koşulda 12 saatte ulaşan pay %34. Kurtarma ekiplerinde sürekli bağlı birer telefon ilk 30 dakikada ulaşan payı %10'dan %25'e çıkarıyor. Rakamlar sahada doğrulanmadı."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Telefonda Türkçe yardım mesajı anlamlandırma",
+  "metin": "Çağrıyı yazan kişi dokunmadan yalnızca yazabiliyor, örneğin 'antakya ürgenpaşa mh enkazdayız 3 kişi bebek var'. Telefondaki model (3,4 MB, internet gerekmez) metinden olay türünü, kişi sayısını, il, ilçe, mahalle ve sokağı, yanındakileri çıkarıyor. Eğitimde hiç geçmeyen ifadelerde olay türü doğruluğu %64,8 (kural tabanlı yöntem %39,5), il %96,7, kişi sayısı %91,2. Model hayati çağrıların bir kısmını düşük sınıfladığı için acil ekranından yazıyla gelen her çağrı en az 'acil' gönderiliyor; bu kuralla hayati çağrı kaçırma %0. Android ve iOS'ta aynı sonucu verdiği testle doğrulanıyor."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Kurum onaylayana kadar çağrı telefonda saklanıyor",
+  "metin": "Uygulama kapanır ya da telefon yeniden başlarsa, kurumun henüz almadığı çağrı yeniden gönderiliyor. Kurum aynı çağrıyı iki kez alabilir; çift kayıt, kaybolan çağrıdan ucuzdur."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Kurumun kendi anahtarı ve sunucusu: kurulum aracı",
+  "metin": "Kurum, mühür ve imza anahtarlarını kendi bilgisayarında üretir; özel anahtar oradan çıkmaz. Aynı araç kurum sunucusunu çalıştırır: çağrı kaydı, aciliyete göre sıralı pano (konum ve harita bağlantısıyla), duyuru yayımlama. Kurulum belgesi yayımlandı."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Uygulamalarda acil çağrı ekranı",
+  "metin": "Android ve iOS uygulamalarında yazmadan, dokunarak acil çağrı: durum (enkaz, yaralı, yangın…), kişi sayısı, yanındakiler (bebek, yaşlı…), isteğe bağlı adres. GPS konumu eklenir; ekranda önce 'taşınıyor', kurum alınca 'kurum aldı' yazar."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "İmzalı kurum duyuruları ve sahte çağrıya karşı koruma",
+  "metin": "Kurum, toplanma alanı ve su dağıtımı gibi duyuruları imzalayarak yayımlar; internetli telefonlar ağa taşır, her telefon imzayı doğrular. Her acil çağrı küçük bir iş kanıtı taşır ve başkalarının acil çağrıları için ayrı kota tutulur. Android, iOS ve referans uygulama bayt bayt uyumlu."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "KairoMesh resmî sitesi yayında",
+  "metin": "Kairodyne Dynamics bundan sonra yalnız KairoMesh'e odaklanıyor. Önceki dil modeli projesinin sayfaları kaldırıldı; site ürünün teknik, ölçüm ve kurum bilgilerini taşıyor."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Acil aktarım: şebekesiz telefondan kuruma",
+  "metin": "Yardım çağrıları kurum anahtarına mühürleniyor; çevredeki her telefon taşıyor, internete ulaşan ilk telefon arka planda kuruma iletiyor, kurumun makbuzu ağda geri yayılıyor. Referans uygulamada 5 senaryo testi, biri HTTP üzerinden uçtan uca."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Şifreleme standart Noise X'e geçti",
+  "metin": "Mesaj zarfı artık Noise_X_25519_ChaChaPoly_SHA256 kalıbının birebir aynısı. Android, iOS ve referans uygulama, bağımsız bir Noise kütüphanesinin yayımladığı test vektörünü bayt bayt üretiyor."
+ },
+ {
+  "tarih": "2026-11-16",
+  "baslik": "Türkçe yardım mesajı veri seti: 1 milyon örnek",
+  "metin": "Telefon yazımını taklit eden (aksansız, bozuk, kısaltmalı) yardım mesajları ve yapılandırılmış karşılıkları. Kural tabanlı yöntem türü %80,5 doğru buluyor, hayati çağrıların %5,4'ünü kaçırıyor; telefonda çalışacak model bu çıtayı geçmeli."
+ },
+ {
+  "tarih": "2026-11-12",
+  "baslik": "Pil dostu taşıyıcılık",
+  "metin": "Pili %20'nin altındaki ya da güç tasarrufundaki telefon başkasının mesajını taşımayı bırakıyor; kendi mesajlarını göndermeye devam ediyor. Android emülatörlerinde doğrulandı."
+ },
+ {
+  "tarih": "2026-11-12",
+  "baslik": "Android ve iOS uygulamaları",
+  "metin": "Bluetooth LE ile çalışan Android uygulaması üç sanal telefonda uçtan uca sınandı; iOS uygulaması iPhone ve iPad simülatörlerinde testleri geçiyor. Üç platform aynı baytları üretiyor."
+ },
+ {
+  "tarih": "2026-11-12",
+  "baslik": "KairoMesh çekirdeği",
+  "metin": "Karşılaşma geçmişine göre taşıyıcı seçimi, çeşme kodlu parçalı aktarım, 15 dakikada bir değişen cihaz kimliği ve teslim makbuzu ile çalışan ilk düğüm ve simülatör."
+ }
+]

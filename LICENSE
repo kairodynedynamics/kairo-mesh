@@ -1,0 +1,206 @@
+KairoMesh Kaynak Erişim Lisansı, sürüm 1.0
+KairoMesh Source-Available License, version 1.0
+
+Telif hakkı (c) 2025-2026 İsmail Emre Aygül, Kairodyne Dynamics markası altında. Tüm hakları saklıdır.
+Copyright (c) 2025-2026 İsmail Emre Aygül, trading as Kairodyne Dynamics. All rights reserved.
+
+Türkçe metin esastır. İngilizce metin bilgi amaçlıdır; çelişki olursa Türkçe metin uygulanır.
+The Turkish text governs. The English text is a courtesy translation.
+
+======================================================================
+TÜRKÇE
+======================================================================
+
+Bu depo açık kaynak değildir. Kaynak kodu güven ve denetim için herkesin
+incelemesine açıktır; kullanım hakları aşağıda sayılanlarla sınırlıdır.
+
+1. Tanımlar
+
+"Lisans Veren": İsmail Emre Aygül (Kairodyne Dynamics markası altında).
+"Yazılım": Bu depodaki kaynak kod, derlenmiş çıktılar, modeller, veri
+üreteçleri, belgeler ve bunların her türlü parçası.
+"Türev": Yazılım'ın değiştirilmiş hâli, bir parçası ya da Yazılım'dan
+kopyalanarak veya çevrilerek üretilen her eser.
+"Ticari Kullanım": Doğrudan ya da dolaylı gelir, ücret, bağış, hibe, reklam
+veya başka bir ekonomik çıkar sağlayan; ya da bir şirketin, kamu kurumunun,
+belediyenin, derneğin, vakfın veya başka bir kuruluşun faaliyeti kapsamında
+yapılan her kullanım.
+"Canlı Kullanım": Yazılım'ın ya da bir Türev'in, test edenler dışındaki
+gerçek kişilerin veya gerçek yardım çağrılarının işlendiği her ortamda
+çalıştırılması.
+
+2. Ücretsiz verilen haklar
+
+Bu Lisans'a uymanız şartıyla, Lisans Veren size aşağıdaki münhasır olmayan,
+devredilemez, ücretsiz hakları verir:
+
+a) İnceleme: Yazılım'ı okumak, incelemek ve nasıl çalıştığını öğrenmek.
+b) Güvenlik araştırması: Yazılım'ı güvenlik açığı bulmak amacıyla incelemek,
+   derlemek ve kendi cihazlarınızda çalıştırmak; bulguları SECURITY.md'deki
+   sorumlu bildirim kurallarına uyarak yayımlamak.
+c) Doğrulama: Yazılım'ı kendi cihazlarınızda derleyip testleri, simülasyonu
+   ve yayımlanmış ölçümleri tekrarlamak; sonuçları yayımlamak.
+d) Kişisel ve akademik kullanım: Ticari Kullanım ve Canlı Kullanım olmaksızın,
+   kişisel öğrenme ve akademik araştırma amacıyla Yazılım'ı çalıştırmak ve
+   değiştirmek. Akademik yayınlarda Yazılım'a atıf yapılır.
+e) Kurum içi değerlendirme: Bir kuruluşun, satın alma kararı vermek amacıyla,
+   Canlı Kullanım olmaksızın, kendi personeliyle ve en fazla 90 gün süreyle
+   Yazılım'ı denemesi. Bu süre her kuruluş için bir kez işler.
+f) Katkı: Lisans Veren'e değişiklik önerisi (pull request) göndermek ve
+   yalnız bu amaçla depoyu barındırma platformunda çatallamak (fork).
+
+Bu haklar Yazılım'ın kopyalarını başkalarına verme hakkı içermez.
+
+3. Lisans Veren'in yazılı izni olmadan yasak olanlar
+
+a) Yazılım'ın ya da bir Türev'in Ticari Kullanımı veya Canlı Kullanımı.
+b) Yazılım'ı ya da bir Türev'i, kaynak kod veya derlenmiş hâlde, kısmen ya da
+   tamamen kopyalayıp başkalarına dağıtmak, yayımlamak, satmak, kiralamak veya
+   uygulama mağazasına yüklemek. Madde 2(f)'deki katkı çatalı bu yasağın
+   dışındadır; ancak o çatal başka bir amaçla kullanılamaz.
+c) Yazılım'ı ya da bir Türev'i başka bir yazılıma, uygulamaya, cihaza veya
+   hizmete gömmek, bağlamak ya da entegre etmek.
+d) Yazılım'ı ya da bir Türev'i başkalarına hizmet olarak sunmak, barındırmak
+   veya işletmek (bulut, SaaS, yönetilen hizmet ve danışmanlık kapsamında
+   kurulum dahil).
+e) Yazılım'ı ya da bir Türev'i, Yazılım'la rekabet eden bir ürün veya hizmet
+   geliştirmek için kullanmak.
+f) Yazılım'daki telif, lisans ve marka bildirimlerini kaldırmak veya
+   değiştirmek.
+g) Bu Lisans'ın sınırlarını aşmak için teknik ya da hukuki bir yol kullanmak.
+
+Bu haklar için ticari lisans gerekir: emre@kairodynedynamics.com
+Kamu kurumları, belediyeler, operatörler ve uygulama sahipleri için kurum
+lisansı ve SDK lisansı verilir.
+
+4. Marka
+
+Bu Lisans hiçbir marka hakkı vermez. "KairoMesh", "Kairodyne Dynamics" ve
+ilgili logolar, Yazılım'ın kaynağını doğru bildirmek dışında kullanılamaz.
+
+5. Katkılar
+
+Lisans Veren'e gönderdiğiniz her katkının sizin eseriniz olduğunu ya da
+göndermeye yetkili olduğunuzu beyan edersiniz. Katkınız üzerindeki mali
+hakları, süre ve yer sınırı olmaksızın ve ücretsiz olarak, Lisans Veren'in
+dilediği koşullarla (ticari koşullar dahil) kullanması, değiştirmesi ve
+lisanslaması için Lisans Veren'e devredersiniz.
+
+6. Sona erme
+
+Bu Lisans'ın herhangi bir hükmünü ihlal ederseniz Lisans'taki tüm haklarınız
+kendiliğinden sona erer. İlk ihlalinizi Lisans Veren'in yazılı bildiriminden
+itibaren 30 gün içinde tamamen giderirseniz haklarınız yeniden başlar. Sona
+ermede Yazılım'ın ve Türevlerin elinizdeki tüm kopyalarını silersiniz.
+
+7. Garanti yok, sorumluluk sınırı
+
+Yazılım "olduğu gibi" verilir. Lisans Veren, ticari elverişlilik, belirli bir
+amaca uygunluk ve hatasızlık dahil hiçbir garanti vermez. Kanunun izin
+verdiği en geniş ölçüde Lisans Veren, Yazılım'ın kullanımından doğan hiçbir
+zarardan sorumlu değildir. Yazılım 112 ve resmî acil durum kanallarının yerine
+geçmez.
+
+8. Önceki sürümler
+
+Bu depoda 1 Aralık 2026 tarihine kadar GNU Affero Genel Kamu Lisansı sürüm 3
+(AGPL-3.0) ile yayımlanmış kopyalar, o dönemde o lisansla edinilmişse, o
+lisansın koşullarına tabidir. Bu Lisans, o tarihten sonra yapılan her
+değişikliğe ve yayımlanan her sürüme uygulanır. Marka hakları (Madde 4) her
+durumda saklıdır.
+
+9. Uygulanacak hukuk
+
+Bu Lisans'a Türk hukuku uygulanır. Uyuşmazlıklarda İstanbul (Çağlayan)
+mahkemeleri ve icra daireleri yetkilidir.
+
+======================================================================
+ENGLISH (courtesy translation)
+======================================================================
+
+This repository is not open source. The source code is available for anyone
+to inspect, for trust and audit; the rights to use it are limited to those
+listed below.
+
+1. Definitions
+"Licensor": İsmail Emre Aygül, trading as Kairodyne Dynamics.
+"Software": the source code, binaries, models, data generators, documents and
+every part of them in this repository.
+"Derivative": any modified version or part of the Software, or any work
+produced by copying or translating it.
+"Commercial Use": any use that brings direct or indirect revenue, fees,
+donations, grants, advertising or other economic benefit, or any use within
+the activities of a company, public authority, municipality, association,
+foundation or other organisation.
+"Production Use": running the Software or a Derivative where real people
+other than testers, or real calls for help, are processed.
+
+2. Free rights
+Provided you comply with this Licence, the Licensor grants you a
+non-exclusive, non-transferable, royalty-free right to:
+a) read and study the Software;
+b) inspect, build and run it on your own devices to find security issues, and
+   publish findings following the responsible-disclosure rules in SECURITY.md;
+c) build it on your own devices to reproduce the tests, the simulation and the
+   published measurements, and publish the results;
+d) run and modify it for personal learning and academic research, without
+   Commercial Use or Production Use, citing the Software in publications;
+e) let an organisation evaluate it with its own staff, to make a purchasing
+   decision, without Production Use, for at most 90 days, once per
+   organisation;
+f) send contributions (pull requests) to the Licensor, and fork the repository
+   on its hosting platform for that purpose only.
+These rights do not include giving copies of the Software to others.
+
+3. Prohibited without the Licensor's written permission
+a) Commercial Use or Production Use of the Software or a Derivative.
+b) Copying and distributing, publishing, selling, renting or uploading to an
+   app store the Software or a Derivative, in source or binary form, in whole
+   or in part. A contribution fork under 2(f) is excepted but may not be used
+   for any other purpose.
+c) Embedding, linking or integrating the Software or a Derivative into other
+   software, apps, devices or services.
+d) Offering, hosting or operating the Software or a Derivative as a service
+   for others (including cloud, SaaS, managed service and setup as part of
+   consulting).
+e) Using the Software or a Derivative to build a product or service that
+   competes with it.
+f) Removing or altering copyright, licence or trademark notices.
+g) Using any technical or legal means to get around the limits of this
+   Licence.
+
+These rights need a commercial licence: emre@kairodynedynamics.com
+
+4. Trademarks
+No trademark rights are granted. "KairoMesh", "Kairodyne Dynamics" and their
+logos may only be used to state the origin of the Software accurately.
+
+5. Contributions
+You confirm that each contribution is your own work or that you have the right
+to submit it, and you assign to the Licensor, free of charge and without
+limit in time or territory, the economic rights in it so that the Licensor may
+use, modify and license it on any terms, including commercial terms.
+
+6. Termination
+If you breach any term, all your rights under this Licence end automatically.
+If you fully cure your first breach within 30 days of the Licensor's written
+notice, your rights are reinstated. On termination you delete all copies of
+the Software and Derivatives in your possession.
+
+7. No warranty, limitation of liability
+The Software is provided "as is", without any warranty, including
+merchantability, fitness for a particular purpose and absence of errors. To
+the extent permitted by law, the Licensor is not liable for any damage arising
+from its use. The Software does not replace 112 or official emergency
+channels.
+
+8. Earlier versions
+Copies published in this repository up to 1 December 2026 under the GNU Affero
+General Public License version 3 (AGPL-3.0), if obtained under that licence at
+that time, remain subject to it. This Licence applies to every change made and
+every version released after that date. Trademark rights (section 4) are
+reserved in every case.
+
+9. Governing law
+This Licence is governed by Turkish law. The courts and enforcement offices of
+İstanbul (Çağlayan) have jurisdiction.
