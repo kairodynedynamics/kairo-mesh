@@ -2,7 +2,7 @@
   <div class="sar">
     <span class="etiket">Kurumlar için</span>
     <h1>Lisans, pilot ve entegrasyon</h1>
-    <p class="lede">KairoMesh, kamu kurumlarının ve afetle çalışan kuruluşların kendi anahtarı ve sunucusuyla işlettiği bir sistemdir. Veri kurumda kalır; yazılım kurumun ihtiyacına göre lisanslanır.</p>
+    <p class="lede">KairoMesh tek bir merkezin anahtarı ve sunucusuyla işler; her il kendi panelinden yalnız kendi çağrılarını görür. Herkes aynı uygulamayı indirir. Veri merkezde kalır; yazılım merkeze ve her şehre ayrı lisanslanır.</p>
   </div>
 </section>
 
@@ -22,12 +22,24 @@
 
 <section class="bolum">
   <div class="sar">
+    <h2>Tek merkez, her ile kendi paneli</h2>
+    <div class="izgara">
+      <div class="kart"><h3>Merkez</h3><p>Bütün telefonlardaki tek kurum kodu merkezindir. Telefonlar arasında taşınan çağrıyı yalnız merkezin anahtarı açar. Merkez panosu bütün çağrıları görür, halka imzalı duyuru gönderir ve şehir panellerini açıp kapatır.</p></div>
+      <div class="kart"><h3>İl tespiti</h3><p>Çağrının GPS konumu 81 ilin sınır haritasında aranır. Konum yoksa telefonun sonraki konumu, o da yoksa çağrıda yazan il kullanılır. İli belirlenemeyen çağrı yalnız merkezde görünür.</p></div>
+      <div class="kart"><h3>Şehir paneli</h3><p>İl afet birimi ya da belediye, merkezden aldığı panel anahtarıyla tarayıcıdan girer; kurulum gerekmez. Yalnız kendi illerindeki çağrıları görür, duyuru gönderemez, başka panel açamaz.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="bolum">
+  <div class="sar">
     <h2>Lisans modeli</h2>
     <div class="tablo"><table>
       <thead><tr><th>Lisans</th><th>Kimin için</th><th>Kapsam</th></tr></thead>
       <tbody>
         <tr><td>Kaynak erişimi</td><td>Güvenlik araştırmacıları, akademisyenler, satın almadan önce değerlendiren kurumlar</td><td>Kaynak kodun tamamını inceleme, testleri ve ölçümleri tekrarlama, 90 güne kadar kurum içi deneme; ücretsiz. Canlı kullanım, dağıtım ve ticari kullanım hakkı vermez</td></tr>
-        <tr><td>Kurum lisansı</td><td>Kamu kurumları, belediyeler</td><td>Kuruma özel anahtar ve sunucu kurulumu, pano, mobil uygulamaların kurum adına dağıtımı, güncelleme ve destek</td></tr>
+        <tr><td>Merkez platform lisansı</td><td>Merkezi işleten kurum</td><td>Merkez anahtarı ve sunucu kurulumu, merkez panosu, duyuru, mobil uygulamaların dağıtımı, güncelleme ve destek</td></tr>
+        <tr><td>Şehir paneli lisansı</td><td>İl afet birimleri, belediyeler</td><td>İl başına yıllık panel: kendi illerindeki çağrıların canlı görünümü, personel eğitimi ve tatbikat</td></tr>
         <tr><td>Ticari SDK lisansı</td><td>Operatörler ve uygulama sahipleri</td><td>Motorun mevcut uygulamaya gömülmesi, entegrasyon desteği</td></tr>
         <tr><td>Etkinlik lisansı</td><td>Etkinlik ve stadyumlar</td><td>Belirli tarih ve alan için kurulum</td></tr>
       </tbody>
@@ -40,7 +52,7 @@
     <h3 style="margin-top:20px">Kodu alıp kendi ürünümde kullanabilir ya da satabilir miyim?</h3>
     <p>Hayır, yazılı lisans olmadan olmaz. Canlı kullanım, ticari kullanım, kopyalayıp dağıtma, başka bir uygulamaya
     (örneğin bir operatör ya da kamu uygulamasına) gömme, başkalarına hizmet olarak sunma ve rakip ürün geliştirme
-    Kairodyne Dynamics'in yazılı lisansına bağlıdır. Kamu kurumları ve belediyeler de kurum lisansı alır.</p>
+    Kairodyne Dynamics'in yazılı lisansına bağlıdır. Merkezi işleten kurum merkez platform lisansı, iller ve belediyeler şehir paneli lisansı alır.</p>
   </div>
 </section>
 

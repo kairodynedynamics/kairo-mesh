@@ -3,6 +3,9 @@
 //
 //   node sim/afet.js                       # varsayılan: 3 yaygınlık oranı x 5 tohum, docs/06 tablosu
 //   node sim/afet.js --yayginlik 0.1 --tohum 3 --saat 12
+//   node sim/afet.js --yayginlik 0.1 --jeton 12 --kota 48 --depo 64 --ek-cagri 270 --olcum
+//     kopya bütçesi, başkalarının acil kotası, toplam depo; ağır yük (enkaz dışından da çağrı yazan
+//     `ek-cagri` kişi, ilk saatte); --olcum: iletim sayısı ve kurye depo doluluğu da yazılır
 //
 // Varsayımlar (her biri parametre; değerler 6 Şubat sonrası raporlardan ve BLE ölçümlerinden makul seçildi,
 // sahada ölçülmedi):
@@ -33,7 +36,7 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
   // areas, each making `saldiriHizi` fake emergency calls a minute from the first minute; `akilli`: they claim a new
   // sending id in every frame; `ayar`: the carrying rule every honest phone runs (src/node.js createNode)
   // `saldirganYeri`: 'toplanma' (the crowds, mostly where the network works) | 'cekirdek' (among the rubble, no network)
-  saldirgan = 0, saldiriHizi = 6, akilli = false, ayar = {}, saldirganYeri = 'toplanma' } = {}) {
+  saldirgan = 0, saldiriHizi = 6, akilli = false, ayar = {}, saldirganYeri = 'toplanma', ekCagri = 0 } = {}) {
   const r = rng(tohum);
   const saat0 = 1_800_000_000_000;
   let simdi = saat0;
@@ -76,9 +79,13 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
     }
     kisiler.push(k);
   }
+  // ağır yük: enkaz dışından `ekCagri` kişi de ilk saatte acil çağrı yazar (yaralı, enkaz bildiren gönüllü...)
+  if (ekCagri) for (const k of kisiler.filter((x) => x.tur !== 'enkaz' && x.tur !== 'saldirgan').sort(() => r() - 0.5).slice(0, ekCagri))
+    k.yazar = rastgele(60, 3600);
 
   // --- düğümler (ürün kodu) -----------------------------------------------
   const kuyruk = [];
+  const iletim = { cerceve: 0, bayt: 0 }, doluluk = { toplam: 0, ornek: 0 }, tepe = new Map();
   let sonCevrim = -1;
   kisiler.forEach((k, i) => {
     k.cevrimici = false;
@@ -86,7 +93,7 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
       identity: (k.kimlik = createIdentity()), now: () => simdi,
       authority: kurum.pub, online: () => kairo && k.cevrimici,
       uplink: async (env) => kurum.receive(env),
-      send: (f) => kuyruk.push([i, f]),
+      send: (f) => { iletim.cerceve++; iletim.bayt += f.length; kuyruk.push([i, f]); },
       onEmergencyDelivered: () => { k.makbuz ??= simdi; },
       ayar: k.tur === 'saldirgan' ? { maxStore: 1e6, acilKota: 0, sahteKimlik: akilli } : ayar,
     });
@@ -129,7 +136,7 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
       for (let n = 0; n < saldiriHizi; n++) k.dugum.sendEmergency({ tur: 'enkaz', aciliyet: 1, kisi: 20, ozel: ['bebek'] });
     // çağrılar
     for (const k of kisiler)
-      if (k.tur === 'enkaz' && !k.gonderdi && t >= k.yazar && !k.olu) {
+      if (k.yazar !== undefined && !k.gonderdi && t >= k.yazar && !k.olu) {
         k.gonderdi = simdi;
         k.dugum.sendEmergency({ tur: 'enkaz', aciliyet: 1, kisi: 1, konum: { enlem: k.p[0], boylam: k.p[1] } });
         // "bugün" karşılaştırması: kendi telefonu şebeke bulursa ulaşırdı
@@ -150,12 +157,19 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
       await new Promise((res) => setImmediate(res)); // yüklemeler (uplink) tamamlansın
     }
     if (t - sonCevrim >= 3600) sonCevrim = t;
+    // kurye doluluğu: başkasının acil çağrısını taşıyan telefonlarda, kotanın ne kadarı dolu
+    if (t % 60 === 0) kisiler.forEach((k, i) => {
+      const y = k.olu || k.tur === 'saldirgan' ? 0 : k.dugum.acilYuk;
+      if (!y) return;
+      doluluk.toplam += y; doluluk.ornek++;
+      tepe.set(i, Math.max(tepe.get(i) ?? 0, y));
+    });
   }
 
   // a call is matched by its sender's key and its send time: calls written in the same 10 s step must not share a
   // result (an earlier version matched by time alone; review finding, medya/triyaj-simulasyon B5)
   const kayit = new Map(kurum.reports.map((x) => [`${x.sender}|${x.sentAt}`, x.receivedAt]));
-  const sonuc = kisiler.filter((k) => k.tur === 'enkaz' && k.gonderdi).map((k) => {
+  const sonuc = kisiler.filter((k) => k.gonderdi).map((k) => {
     const kurumda = kayit.get(`${Buffer.from(k.kimlik.pub).toString('hex')}|${k.gonderdi}`);
     const bugun = k.dogrudan;
     return {
@@ -166,14 +180,26 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
   });
   const saldirganlar = new Set(kisiler.filter((k) => k.tur === 'saldirgan').map((k) => Buffer.from(k.kimlik.pub).toString('hex')));
   const sahteKurumda = kurum.reports.filter((x) => saldirganlar.has(x.sender)).length;
-  return { yayginlik, tohum, telefon: kisiler.length, sonuc, sahteKurumda, sahteUretilen: saldirgan * saldiriHizi * (saat * 60 + 1) };
+  const tepeler = [...tepe.values()];
+  const olcum = { cerceve: iletim.cerceve, bayt: iletim.bayt, kurye: tepeler.length,
+    ortYuk: doluluk.ornek ? doluluk.toplam / doluluk.ornek : 0,
+    tepeOrt: tepeler.length ? tepeler.reduce((a, b) => a + b, 0) / tepeler.length : 0, tepeMax: Math.max(0, ...tepeler),
+    tahliye: kisiler.reduce((a, k) => a + k.dugum.tahliyeSayisi, 0) };
+  return { yayginlik, tohum, telefon: kisiler.length, sonuc, olcum, sahteKurumda, sahteUretilen: saldirgan * saldiriHizi * (saat * 60 + 1) };
 }
 
 const oran = (dizi, sinir) => dizi.filter((x) => x !== null && x <= sinir).length / dizi.length;
 const medyan = (d) => { const x = d.filter((v) => v !== null).sort((a, b) => a - b); return x.length ? x[Math.floor(x.length / 2)] : null; };
 
-export function ozet(kosular) {
+export function ozet(kosular, kota) {
   const k = kosular.flatMap((x) => x.sonuc);
+  if (kota) { // --olcum: koşu başına ortalama; doluluk kotanın yüzdesi
+    const ort = (f) => kosular.reduce((a, x) => a + f(x.olcum), 0) / kosular.length;
+    return { cagri: k.length, kairo: [60, 180, 720].map((dk) => oran(k.map((s) => s.kairo), dk)), medyanKairo: medyan(k.map((s) => s.kairo)),
+      cerceve: ort((o) => o.cerceve), MB: ort((o) => o.bayt) / 1e6, kurye: ort((o) => o.kurye),
+      ortDoluluk: ort((o) => o.ortYuk) / kota, tepeOrtDoluluk: ort((o) => o.tepeOrt) / kota,
+      tepeMaxDoluluk: Math.max(...kosular.map((x) => x.olcum.tepeMax)) / kota, tahliye: ort((o) => o.tahliye) };
+  }
   const sat = (alan) => [30, 60, 180, 360, 720].map((dk) => oran(k.map((s) => s[alan]), dk));
   return { cagri: k.length, kairo: sat('kairo'), bugun: sat('bugun'), makbuz: sat('makbuz'),
     medyanKairo: medyan(k.map((s) => s.kairo)), medyanBugun: medyan(k.map((s) => s.bugun)) };
@@ -185,14 +211,18 @@ if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/').replace(/^
   const ekipAgGecidi = process.argv.includes('--ekip-ag-gecidi');
   const tohumlar = Array.from({ length: arg('--tohum-sayisi', 5) }, (_, i) => arg('--tohum', 1) + i);
   const tum = {};
+  const ayar = {}, olcum = process.argv.includes('--olcum');
+  if (process.argv.includes('--jeton')) ayar.acilJeton = arg('--jeton');
+  if (process.argv.includes('--kota')) ayar.acilKota = arg('--kota');
+  if (process.argv.includes('--depo')) ayar.maxStore = arg('--depo');
   for (const y of oranlar) {
     const kosular = [];
     for (const t of tohumlar) {
       const t0 = Date.now();
-      kosular.push(await senaryo({ yayginlik: y, tohum: t, saat: arg('--saat', 12), ekipAgGecidi }));
+      kosular.push(await senaryo({ yayginlik: y, tohum: t, saat: arg('--saat', 12), ekipAgGecidi, ekCagri: arg('--ek-cagri', 0), ayar }));
       console.error(`yayginlik ${y} tohum ${t}: ${((Date.now() - t0) / 1000).toFixed(0)} sn`);
     }
-    tum[y] = ozet(kosular);
-    console.log(JSON.stringify({ yayginlik: y, ...(ekipAgGecidi ? { ekipAgGecidi: true } : {}), ...tum[y] }));
+    tum[y] = ozet(kosular, olcum && (ayar.acilKota ?? 24));
+    console.log(JSON.stringify({ yayginlik: y, ...(ekipAgGecidi ? { ekipAgGecidi: true } : {}), ...(olcum ? { ...ayar, ekCagri: arg('--ek-cagri', 0) } : {}), ...tum[y] }));
   }
 }

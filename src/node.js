@@ -42,8 +42,10 @@ export function createNode({ identity, contacts = new Map(), send, onMessage = (
   //   tahliye: which emergency makes room when the quota is full ('eski' oldest | 'rastgele' random);
   //   kaynakSiniri: others' emergencies accepted from one sending id per hour (default 3);
   //   sahteKimlik: an attacker's modified app that claims a new sending id in every frame;
-  //   rastgele: random source for 'rastgele'.
+  //   rastgele: random source for 'rastgele'; acilJeton: copies an emergency call starts with (sim/afet.js).
   const ACIL = ayar.acilKota ?? ACIL_STORE, MAXS = ayar.maxStore ?? MAX_STORE;
+  const AJ = ayar.acilJeton ?? ACIL_TOKENS, MAXT = Math.max(MAX_TOKENS, AJ);
+  let tahliyeSayisi = 0; // others' emergencies dropped to make room (measurement only)
   const tahliye = ayar.tahliye ?? 'eski', kaynakSiniri = ayar.kaynakSiniri ?? 3, rastgele = ayar.rastgele ?? Math.random;
   const kaynaklar = new Map(); // sending id -> times its emergencies were accepted (kaynakSiniri)
   const notices = new Map(); // id -> { frame, expires, sent }
@@ -245,11 +247,13 @@ export function createNode({ identity, contacts = new Map(), send, onMessage = (
         }
         // others' emergency mail has its own quota; when full, the oldest one (or a random one) makes room
         const others = [...store].filter(([, v]) => v.acil && !v.own);
-        if (others.length >= ACIL)
+        if (others.length >= ACIL) {
+          tahliyeSayisi++;
           store.delete((tahliye === 'rastgele' ? others[Math.floor(rastgele() * others.length)] : others.sort((a, b) => a[1].at - b[1].at)[0])[0]);
+        }
       }
       if (!makeRoom(store, MAXS, MAXS / 2, trusted)) return;
-      const m = { id: Buffer.from(id), tag, rh, env, tokens: Math.min(Math.max(tokens, 1), MAX_TOKENS), at: now(), trusted, acil };
+      const m = { id: Buffer.from(id), tag, rh, env, tokens: Math.min(Math.max(tokens, 1), MAXT), at: now(), trusted, acil };
       store.set(key, m);
       ack(from, id, proofOf(env, eid()));
       if (acil && gateway()) upload(key, m);
@@ -317,6 +321,9 @@ export function createNode({ identity, contacts = new Map(), send, onMessage = (
     pub: identity.pub,
     addContact,
     get carrying() { return store.size; },
+    // measurement (sim/afet.js): others' emergency mail carried now, and how many were evicted for room
+    get acilYuk() { let n = 0; for (const m of store.values()) if (m.acil && !m.own) n++; return n; },
+    get tahliyeSayisi() { return tahliyeSayisi; },
     get relay() { return relay; },
     set relay(on) { relay = on; },
     get delivered() { return [...seen].map(([key, receipt]) => [key, hex(receipt)]); },
@@ -331,7 +338,7 @@ export function createNode({ identity, contacts = new Map(), send, onMessage = (
     // without a network), time. Returns the message id; `onEmergencyDelivered(id)` fires when the authority has it.
     sendEmergency(report) {
       if (!authority) throw new Error('no authority key configured');
-      return post(authority, Buffer.from(JSON.stringify(report), 'utf8'), ACIL_TOKENS, true);
+      return post(authority, Buffer.from(JSON.stringify(report), 'utf8'), AJ, true);
     },
     receive(frame) {
       try {
