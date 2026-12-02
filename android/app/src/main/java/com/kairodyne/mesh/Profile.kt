@@ -28,7 +28,10 @@ class Profile(context: Context) {
         // demo builds come with the operator demo's code, set here so the screen never says "no authority" in a demo
         // (an older build's demo authority had no server: it moves to the operator demo)
         val k = prefs.getString("kurum", null)
-        if (BuildConfig.DEMO_KURUM.isNotEmpty() && (k == null || k.contains("demo.kairodynedynamics.com")))
+        // a handed-out build has no way to set another code, so its built-in authority always wins (an installed demo
+        // updated to a municipality's build moves to that municipality); debug keeps codes set by the emulator test
+        if (BuildConfig.DEMO_KURUM.isNotEmpty() && k != BuildConfig.DEMO_KURUM &&
+            (k == null || !BuildConfig.DEBUG || k.contains("demo.kairodynedynamics.com")))
             prefs.edit().putString("kurum", BuildConfig.DEMO_KURUM).commit()
     }
 

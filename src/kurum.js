@@ -6,7 +6,7 @@
 // itself (triage fields, GPS location, free text). Couriers and gateways learn none of it.
 import { createServer } from 'node:http';
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { open, sha256, hasWork, DAY_MS, verifySignature } from './crypto.js';
 
 const SKEW_MS = 3600000, MAX_REPORT = 64 * 1024, NOTICE_TEXT = 600;
@@ -312,8 +312,11 @@ function cihazHucresi(e, gonderenin, t) {
     + `<br><small>Bu cihazdan ${cagri.length} çağrı${saat > 1 ? `, ${saat}'i bu çağrının ±1 saati içinde` : ''}</small>`;
 }
 
-function dashboard(authority, { t = '', cihaz = '' } = {}) {
-  const butun = authority.reports, gonderen = dizinle(butun).gonderen;
+function dashboard(authority, { t = '', cihaz = '', bolge = '' } = {}) {
+  const butun = authority.reports, gonderen = dizinle(butun).gonderen, ilKaynak = (e) => {
+    const k = e.report.konum ?? sonKonum(e, butun)?.report.konum, g = k && ilBul(k.enlem, k.boylam);
+    return g ? `${g} (GPS)` : ilAdi(e.report.il) ? `${ilAdi(e.report.il)} (yazıdan)` : 'belirsiz: yalnız merkez görür';
+  };
   // a location follow-up is shown inside its call, not as a row of its own
   const tum = butun.filter((e) => e.report.tur !== 'konum' && (!cihaz || kisaId(e.sender) === cihaz));
   const rows = tum.map((e) => {
@@ -330,7 +333,7 @@ function dashboard(authority, { t = '', cihaz = '' } = {}) {
       mesaj = onceki ? `Gönderenin ${esc(saatTR(onceki.sentAt))} tarihli çağrısını geri çekiyor` : 'Önceki çağrısını geri çekiyor';
     }
     return `<tr class="a${esc(r.aciliyet)}"><td>${esc(r.aciliyet)}</td><td>${esc(turAd(r.tur))}</td><td>${esc(r.kisi)}</td>`
-      + `<td>${esc(yer)}${konum}</td><td>${esc(ozelAd(r.ozel))}</td><td>${mesaj}</td><td>${okumaHucresi(r)}</td>`
+      + `<td><b>İl: ${esc(ilKaynak(e))}</b><br>${esc(yer)}${konum}</td><td>${esc(ozelAd(r.ozel))}</td><td>${mesaj}</td><td>${okumaHucresi(r)}</td>`
       + `<td>${cihazHucresi(e, gonderenin, t)}</td>`
       + `<td>${(e.sinyaller ?? []).map((s) => `<span class="s ${esc(s.kod)}">${esc(s.metin)}</span>`).join('')}</td>`
       + `<td>${esc(saatTR(e.sentAt))}<br><small>alındı ${esc(saatTR(e.receivedAt))}</small></td></tr>`;
@@ -345,7 +348,8 @@ tr.a1 td:first-child{background:#b3261e;color:#fff;font-weight:700}tr.a2 td:firs
 small{color:#48484a}b{font-weight:600}.s{display:block;margin:2px 0;padding:2px 6px;border-radius:6px;background:#fbf1dc;color:#6b4500;font-size:13px}
 .s.kural-disi,.s.kopya-metin,.s.bilinmeyen-tur,.s.metin-ilgisiz,.s.test-cihazi{background:#fbe4e1;color:#8c1d16}.s.iptal-edildi{background:#e5e5ea;color:#26343e}
 </style></head><body>${cihaz ? `<p><a href="?t=${encodeURIComponent(t)}">← Tüm çağrılar</a></p><h1>Cihaz ${esc(cihaz)}: ${tum.length} kayıt</h1>`
-  : `<h1>Gelen yardım çağrıları (${tum.length})</h1>`}
+  : `<h1>${bolge ? `${esc(bolge)} paneli: ` : 'Merkez: '}Gelen yardım çağrıları (${tum.length})</h1>`
+    + (bolge ? '<p>Bu panel yalnız kendi illerindeki çağrıları gösterir.</p>' : `<p><a href="paneller?t=${encodeURIComponent(t)}">Şehir panelleri →</a></p>`)}
 <p>Aciliyete, sonra gönderim zamanına göre sıralı. Sayfa 15 saniyede bir yenilenir. "Telefonun okuması" kişinin seçtiklerini ve
 çağrıyı yazan telefondaki modelin yazıdan anladıklarını ayrı gösterir. "Dikkat" sütunu sahte ya da kötüye kullanım
 belirtilerini gösterir; hiçbir çağrı gizlenmez, karar görevlinindir.</p>
@@ -354,7 +358,32 @@ belirtilerini gösterir; hiçbir çağrı gizlenmez, karar görevlinindir.</p>
 <tbody>${rows}</tbody></table></div></body></html>`;
 }
 
-function giris(yanlis) {
+// The central desk's page for city panels: list, open (key shown once), close. Opening is limited by the licence.
+function panelSayfasi(paneller, lisans, t, onek, { hata = '', yeni = null, ad = '' } = {}) {
+  const q = `?t=${encodeURIComponent(t)}`;
+  const lis = !lisans ? '<p class="h">Lisans yok: şehir paneli açılamaz.</p>'
+    : `<p>Lisans: <b>${esc(lisans.kurum)}</b>, ${esc(lisans.panel)} şehir paneli, son gün ${esc(lisans.bitis)}${lisans.gecerli ? '' : ' <b class="h">(süresi doldu)</b>'}. Kullanılan: ${paneller.length}/${esc(lisans.panel)}.</p>`;
+  const satir = paneller.map((p) => `<tr><td><b>${esc(p.ad)}</b></td><td>${esc(p.iller.join(', '))}</td><td>${esc((p.olusturma ?? '').slice(0, 10))}</td>`
+    + `<td><form method="post" action="${onek}/paneller${q}"><input type="hidden" name="sil" value="${esc(p.ad)}"><button class="k">Kapat</button></form></td></tr>`).join('');
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>KairoMesh — şehir panelleri</title><style>
+body{font:15px system-ui,sans-serif;margin:20px;color:#1c1c1e;background:#f2f2f7;max-width:900px}table{border-collapse:collapse;width:100%;background:#fff;border-radius:12px}
+td,th{border-bottom:1px solid #e5e5ea;padding:10px;text-align:left}form.y{background:#fff;padding:18px;border-radius:12px;display:grid;gap:10px;margin:16px 0}
+input{font:inherit;padding:10px;border:1px solid #d1d1d6;border-radius:10px}button{font:inherit;font-weight:600;padding:10px 14px;border:0;border-radius:10px;background:#1c1c1e;color:#fff}
+button.k{background:#e5e5ea;color:#1c1c1e}.h{color:#b3261e}.anahtar{background:#e8f6ee;padding:14px;border-radius:12px;word-break:break-all}code{font-size:16px}</style></head><body>
+<p><a href="pano${q}">← Merkez panosu</a></p><h1>Şehir panelleri</h1>${lis}
+${hata ? `<p class="h"><b>${esc(hata)}</b></p>` : ''}
+${yeni ? `<div class="anahtar"><b>${esc(ad)}</b> paneli açıldı. Panel anahtarı (yalnız şimdi gösterilir, kaydedilmez):<br><code>${esc(yeni)}</code><br>
+Şehir yetkilisi <b>${esc(onek)}/pano</b> adresinde bu anahtarla girer ve yalnız kendi illerindeki çağrıları görür.</div>` : ''}
+<form class="y" method="post" action="${onek}/paneller${q}"><b>Yeni şehir paneli</b>
+<input name="ad" placeholder="Panel adı (ör. Hatay İl AFAD)" required maxlength="80">
+<input name="iller" placeholder="İller, virgülle (ör. Hatay veya Hatay, Osmaniye)" required>
+<button>Paneli aç ve anahtar üret</button></form>
+<table><thead><tr><th>Panel</th><th>İller</th><th>Açılış</th><th></th></tr></thead><tbody>${satir || '<tr><td colspan="4">Henüz şehir paneli yok.</td></tr>'}</tbody></table>
+</body></html>`;
+}
+
+function giris(yanlis, onek = '/operator') {
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>KairoMesh — operatör girişi</title><style>
 body{font:17px system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#f2f2f7;color:#1c1c1e}
@@ -362,23 +391,67 @@ form{background:#fff;padding:28px;border-radius:18px;width:min(380px,90vw);box-s
 h1{font-size:22px;margin:0 0 6px}p{color:#48484a;margin:0 0 18px;font-size:15px}
 input{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #d1d1d6;border-radius:12px}
 button{margin-top:12px;width:100%;font:inherit;font-weight:600;padding:13px;border:0;border-radius:12px;background:#b3261e;color:#fff}
-.h{color:#b3261e;font-weight:600}</style></head><body><form method="get" action="/operator/pano">
+.h{color:#b3261e;font-weight:600}</style></head><body><form method="get" action="${onek || ''}/pano">
 <h1>Operatör panosu</h1><p>Gelen yardım çağrılarını görmek için pano anahtarını girin.</p>
 ${yanlis ? '<p class="h">Anahtar yanlış.</p>' : ''}<input name="t" type="password" autocomplete="current-password" aria-label="Pano anahtarı" required autofocus>
 <button>Panoyu aç</button></form></body></html>`;
+}
+
+// Province boundaries (Natural Earth admin-1, public domain; coordinates rounded to ~100 m) for regional panels.
+const IL_SINIR = JSON.parse(readFileSync(new URL('./il-sinirlari.json', import.meta.url), 'utf8'));
+const katla = (s) => String(s ?? '').toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').trim();
+const IL_AD = new Map(Object.keys(IL_SINIR).map((ad) => [katla(ad), ad]));
+export const IL_ADLARI = Object.keys(IL_SINIR);
+// The province a point lies in (even-odd over every ring of the province), or null outside Türkiye.
+export function ilBul(enlem, boylam) {
+  for (const [ad, halkalar] of Object.entries(IL_SINIR)) {
+    let ic = false;
+    for (const h of halkalar) for (let i = 0, j = h.length - 1; i < h.length; j = i++) {
+      const [xi, yi] = h[i], [xj, yj] = h[j];
+      if ((yi > enlem) !== (yj > enlem) && boylam < ((xj - xi) * (enlem - yi)) / (yj - yi) + xi) ic = !ic;
+    }
+    if (ic) return ad;
+  }
+  return null;
+}
+export const ilAdi = (s) => IL_AD.get(katla(s)) ?? null;
+// A call's province: its own GPS, else the newest location follow-up, else the province written in the call.
+function cagriIli(e, tum) {
+  const k = e.report.konum ?? sonKonum(e, tum)?.report.konum;
+  return (k && ilBul(k.enlem, k.boylam)) || ilAdi(e.report.il);
+}
+// What a regional panel sees: calls in its provinces, with their follow-ups. Calls with no place at all stay on the
+// central desk, which sees everything.
+export function bolgeGorunumu(authority, iller) {
+  const set = new Set(iller.map(ilAdi).filter(Boolean));
+  return Object.create(authority, { reports: { get() {
+    const tum = authority.reports, gonderen = new Set();
+    const ic = new Set(tum.filter((e) => !EK.includes(e.report.tur) && set.has(cagriIli(e, tum))));
+    for (const e of ic) gonderen.add(e.sender);
+    return tum.filter((e) => ic.has(e) || (EK.includes(e.report.tur) && gonderen.has(e.sender)));
+  } } });
 }
 
 // HTTP front. Gateways (any phone with internet): POST /v1/acil (raw envelope -> raw 16-byte receipt) and
 // GET /v1/duyuru (current signed announcements, hex, JSON). Dispatchers, with `token`: GET /pano,
 // GET /v1/acil (JSON) and POST /v1/duyuru (text -> signed announcement). TLS belongs to the deployment's
 // reverse proxy, not to this reference.
-export function gatewayServer(authority, { token = null } = {}) {
-  const authorised = (req) => {
-    if (!token) return false; // no token configured: dispatcher endpoints stay closed
-    const got = Buffer.from(String(req.headers.authorization ?? '').replace(/^Bearer /, '') || new URL(req.url, 'http://x').searchParams.get('t') || '');
-    const want = Buffer.from(token);
-    return got.length === want.length && timingSafeEqual(got, want);
+// `paneller`: city panels of one central authority, [{ ad, iller: ['Hatay', ...], ozet }] (ozet: sha256 of the panel
+// key; the key itself is shown once and never stored). Each sees only the calls located in its provinces and cannot
+// sign announcements (those reach every phone in the country). Only the central desk opens and closes panels
+// (/paneller), at most `lisans.panel` of them while the licence is valid; `panelKaydet(list)` persists the list.
+export const panelOzeti = (anahtar) => createHash('sha256').update(String(anahtar)).digest('hex');
+export function gatewayServer(authority, { token = null, paneller = [], panelKaydet = () => {}, lisans = null } = {}) {
+  const esit = (got, want) => { const w = Buffer.from(want); return got.length === w.length && timingSafeEqual(got, w); };
+  // null: not a dispatcher; { merkez: true }: the central desk; else the city panel the key belongs to
+  const yetki = (req) => {
+    const ham = String(req.headers.authorization ?? '').replace(/^Bearer /, '') || new URL(req.url, 'http://x').searchParams.get('t') || '';
+    if (!ham) return null;
+    const got = Buffer.from(ham), oz = Buffer.from(panelOzeti(ham));
+    if (token && esit(got, token)) return { merkez: true };
+    return paneller.find((p) => (p.ozet && esit(oz, p.ozet)) || (p.token && esit(got, p.token))) ?? null;
   };
+  const form = (b) => Object.fromEntries(new URLSearchParams(b.toString('utf8')));
   const body = (req, done, res) => {
     const parts = [];
     let size = 0;
@@ -400,7 +473,8 @@ export function gatewayServer(authority, { token = null } = {}) {
   });
   function yonet(req, res) {
     // the same server answers under a site path too (kairodynedynamics.com/operator/... proxies here)
-    const path = new URL(req.url, 'http://x').pathname.replace(/^\/operator(?=\/|$)/, '') || '/';
+    const tam = new URL(req.url, 'http://x').pathname, onek = tam.match(/^\/(operator|merkez)(?=\/|$)/)?.[0] ?? '';
+    const path = tam.slice(onek.length) || '/';
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (path === '/v1/acil' && req.method === 'POST')
       return body(req, (env) => {
@@ -414,19 +488,43 @@ export function gatewayServer(authority, { token = null } = {}) {
     }
     const html = { 'content-type': 'text/html; charset=utf-8' };
     // the operator's door: a form for the dashboard key (a key in the URL also works, for bookmarks)
-    if (path === '/' && req.method === 'GET') return res.writeHead(200, html).end(giris(false));
-    if (!authorised(req)) {
-      if (path === '/pano') return res.writeHead(401, html).end(giris(new URL(req.url, 'http://x').searchParams.has('t')));
+    if (path === '/' && req.method === 'GET') return res.writeHead(200, html).end(giris(false, onek || '/operator'));
+    const y = yetki(req);
+    if (!y) {
+      if (path === '/pano') return res.writeHead(401, html).end(giris(new URL(req.url, 'http://x').searchParams.has('t'), onek || '/operator'));
       return res.writeHead(path.startsWith('/v1/') ? 401 : 404).end();
     }
+    const gorunen = y.merkez ? authority : bolgeGorunumu(authority, y.iller ?? []);
+    const t = new URL(req.url, 'http://x').searchParams.get('t') ?? '';
+    if (path === '/paneller' && !y.merkez) return res.writeHead(403).end();
+    if (path === '/paneller' && req.method === 'GET') return res.writeHead(200, html).end(panelSayfasi(paneller, lisans, t, onek));
+    if (path === '/paneller' && req.method === 'POST')
+      return body(req, (b) => {
+        const f = form(b), iller = String(f.iller ?? '').split(',').map((x) => ilAdi(x)).filter(Boolean);
+        const ad = String(f.ad ?? '').trim().slice(0, 80);
+        let hata = '';
+        if (f.sil) { const i = paneller.findIndex((p) => p.ad === f.sil); if (i >= 0) { paneller.splice(i, 1); panelKaydet(paneller); } }
+        else if (!lisans?.gecerli) hata = 'Geçerli lisans yok: şehir paneli açılamaz.';
+        else if (paneller.length >= lisans.panel) hata = `Lisans ${lisans.panel} şehir paneline izin veriyor; yeni panel için lisans yükseltilmeli.`;
+        else if (!ad || !iller.length) hata = 'Panel adı ve en az bir geçerli il gerekli.';
+        else if (paneller.some((p) => p.ad === ad)) hata = 'Bu adla bir panel zaten var.';
+        let yeni = null;
+        if (!hata && !f.sil) {
+          yeni = randomBytes(18).toString('base64url');
+          paneller.push({ ad, iller: [...new Set(iller)], ozet: panelOzeti(yeni), olusturma: new Date().toISOString() });
+          panelKaydet(paneller);
+        }
+        res.writeHead(hata ? 400 : 200, html).end(panelSayfasi(paneller, lisans, t, onek, { hata, yeni, ad }));
+      }, res);
     if (path === '/pano') {
       const q = new URL(req.url, 'http://x').searchParams;
-      return res.writeHead(200, html).end(dashboard(authority, { t: q.get('t') ?? '', cihaz: (q.get('cihaz') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 8) }));
+      return res.writeHead(200, html).end(dashboard(gorunen, { t: q.get('t') ?? '', cihaz: (q.get('cihaz') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 8), bolge: y.merkez ? '' : y.ad }));
     }
     if (path === '/v1/acil' && req.method === 'GET') {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-      return res.end(JSON.stringify(authority.reports.map(({ receipt, key, ...r }) => r)));
+      return res.end(JSON.stringify(gorunen.reports.map(({ receipt, key, ...r }) => r)));
     }
+    if (path === '/v1/duyuru' && req.method === 'POST' && !y.merkez) return res.writeHead(403).end('duyuruyu yalnız merkez imzalar');
     if (path === '/v1/duyuru' && req.method === 'POST')
       return body(req, (text) => {
         try {

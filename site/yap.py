@@ -262,7 +262,7 @@ def derle():
         "".join(f"- [{ad}]({ALAN}/{'' if d == 'index' else d}): {ack}\n" for d, ad, _, ack in SIRKET + SAYFALAR + EK_SAYFALAR), encoding="utf-8")
     (CIKTI / "netlify.toml").write_text(
         '[build]\n  publish = "."\n\n[build.processing.html]\n  pretty_urls = true\n\n' +
-        operator_yonlendirme() +
+        operator_yonlendirme() + operator_yonlendirme("merkez") +
         "".join(f'[[redirects]]\n  from = "/{e}{u}"\n  to = "/404.html"\n  status = 410\n  force = true\n\n'
                 for e in ESKI for u in ("", ".html")) +
         '[[headers]]\n  for = "/*"\n  [headers.values]\n    X-Content-Type-Options = "nosniff"\n    Referrer-Policy = "strict-origin-when-cross-origin"\n'
@@ -278,16 +278,18 @@ def derle():
     print("derlendi:", len(list(CIKTI.rglob("*"))), "dosya")
 
 
-def operator_yonlendirme():
-    adres_dosyasi = KOK / "operator-adres.txt"
+def operator_yonlendirme(ad="operator"):
+    # /operator: sales demo (test root); /merkez: the central authority every public build sends calls to.
+    # <ad>-adres.txt holds the server behind it: a Cloudflare tunnel today, a permanent server later.
+    adres_dosyasi = KOK / f"{ad}-adres.txt"
     if not adres_dosyasi.exists():
         return ""
     adres = adres_dosyasi.read_text(encoding="utf-8").strip().rstrip("/")
-    assert re.fullmatch(r"https://[a-z0-9-]+\.trycloudflare\.com", adres), adres
-    # "/operator" itself opens the sign-in page (proxied, never redirected: Netlify ignores the trailing slash when
-    # matching, so a /operator -> /operator/ redirect loops); the server accepts paths with or without /operator
-    return (f'[[redirects]]\n  from = "/operator"\n  to = "{adres}/"\n  status = 200\n  force = true\n\n'
-            f'[[redirects]]\n  from = "/operator/*"\n  to = "{adres}/:splat"\n  status = 200\n  force = true\n\n')
+    assert re.fullmatch(r"https://[a-z0-9.-]+(:[0-9]+)?", adres), adres
+    # "/<ad>" itself opens the sign-in page (proxied, never redirected: Netlify ignores the trailing slash when
+    # matching, so a /x -> /x/ redirect loops); the server accepts paths with or without the prefix
+    return (f'[[redirects]]\n  from = "/{ad}"\n  to = "{adres}/"\n  status = 200\n  force = true\n\n'
+            f'[[redirects]]\n  from = "/{ad}/*"\n  to = "{adres}/:splat"\n  status = 200\n  force = true\n\n')
 
 
 # IndexNow (Bing, Yandex, Seznam; Bing'in dizinini kullanan arama ve yapay zekâ araçları): anahtar dosyası sitede durur.
