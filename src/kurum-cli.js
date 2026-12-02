@@ -134,10 +134,18 @@ ${token}`);
   const k = klasor.endsWith('.enc')
     ? JSON.parse(coz(readFileSync(klasor, 'utf8'), await parolaSor('Kök anahtar parolası: ')).toString('utf8'))
     : JSON.parse(readFileSync(kokDosya(klasor), 'utf8'));
-  const kurumYolu = dosya(arg), kayit = JSON.parse(readFileSync(kurumYolu, 'utf8'));
+  // <kurum> is the authority's key folder, or only its unapproved code (a .txt file the authority sent: its secret
+  // halves never leave its server)
+  const klasorMu = existsSync(dosya(arg)), kurumYolu = klasorMu ? dosya(arg) : arg;
+  const kayit = klasorMu ? JSON.parse(readFileSync(kurumYolu, 'utf8')) : (() => {
+    const [muhurAcik, imzaAcik, adres, fazla] = readFileSync(arg, 'utf8').trim().split(';');
+    if (!muhurAcik || !imzaAcik || !adres || fazla !== undefined) throw new Error(`${arg}: onaysız kurum kodu değil (mühür;imza;adres)`);
+    return { muhurAcik, imzaAcik, adres };
+  })();
   const onayli = kurumKoduOnayla({ muhur: Buffer.from(kayit.muhurAcik, 'base64'), imza: Buffer.from(kayit.imzaAcik, 'base64'),
     adres: kayit.adres, ad: process.argv[5] }, createSigner(Buffer.from(k.kokGizli, 'base64')));
-  gizliYaz(kurumYolu, { ...kayit, onayliKod: onayli });
+  if (klasorMu) gizliYaz(kurumYolu, { ...kayit, onayliKod: onayli });
+  else writeFileSync(arg.replace(/(\.txt)?$/, '-onayli.txt'), onayli + '\n');
   console.log('Telefonlara verilecek onaylı kurum kodu:\n');
   console.log(onayli);
 } else if (komut === 'sunucu' && klasor) {
@@ -150,8 +158,13 @@ ${token}`);
     saklamaMs: Number(process.env.KURUM_SAKLAMA_GUN ?? 30) * 86400000 || null,
     onReport: (e) => console.log(`${new Date().toISOString()} ÇAĞRI aciliyet=${e.report.aciliyet ?? '?'} tür=${e.report.tur ?? '?'} kişi=${e.report.kisi ?? '?'}`),
   });
-  let token = process.env.KURUM_PANO_ANAHTARI;
-  if (!token) { token = randomBytes(18).toString('base64url'); console.log(`Pano anahtarı (bir kez gösterilir): ${token}`); }
+  // the central desk's key: KURUM_PANO_ANAHTARI, else <klasör>/pano-anahtari.txt; created there on first start
+  const tYol = join(klasor, 'pano-anahtari.txt');
+  let token = process.env.KURUM_PANO_ANAHTARI || (existsSync(tYol) ? readFileSync(tYol, 'utf8').trim() : '');
+  if (!token) {
+    token = randomBytes(18).toString('base64url'); writeFileSync(tYol, token + '\n', { mode: 0o600 });
+    console.log(`Merkez pano anahtarı üretildi (${tYol}): ${token}`);
+  }
   const port = Number(arg ?? 8080);
   const pYol = join(klasor, 'paneller.json'), paneller = existsSync(pYol) ? JSON.parse(readFileSync(pYol, 'utf8')) : [];
   const lYol = join(klasor, 'lisans.txt'), lisans = existsSync(lYol) ? lisansAc(readFileSync(lYol, 'utf8')) : null;
