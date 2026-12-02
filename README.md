@@ -104,7 +104,7 @@ Or skip the install and [run the simulation in your browser](https://kairodynedy
 | ✅ | Authority announcements: Ed25519-signed, brought into the mesh by phones with internet, verified and passed on by every phone |
 | ✅ | Authority server: reports log, dispatcher dashboard behind a token, announcement endpoints (`src/kurum.js`) |
 | ✅ | Earthquake scenario simulation on the product's own node code (`sim/afet.js`): with the app on 10% of phones, 53% of calls from under the rubble reach the authority within 3 hours (today: 0%); [results](docs/06-deprem-simulasyonu.md), Turkish |
-| ✅ | Battery-aware courier duty: below 20% battery or in power-saving mode a phone carries only its own mail (low battery verified on Android emulators) |
+| ✅ | Battery-aware courier duty: below 10% battery or in power-saving mode a phone carries only its own mail (low battery verified on Android emulators) |
 | ✅ | iOS app (SwiftUI + CoreBluetooth): builds and passes core and UI tests on iPhone and iPad simulators in CI; privacy manifest and encryption declaration for the App Store |
 | ✅ | Carried calls survive the app being killed or the phone restarting (kept on disk, Android and iOS) |
 | ✅ | Signed demo build for Android (not debuggable, https only, no test hooks); targets Android 16 (API 36) |

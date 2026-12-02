@@ -195,7 +195,7 @@ final class Mesh: NSObject, ObservableObject, CLLocationManagerDelegate {
         // batteryLevel is -1 where it is unknown (the simulator): treat that as enough
         let level = device.batteryLevel < 0 ? 100 : Int(device.batteryLevel * 100)
         // Carrying for others is a favour: it stops when the owner needs the battery, and resumes on the charger.
-        node.relay = charging || (!ProcessInfo.processInfo.isLowPowerModeEnabled && level > 20)
+        node.relay = charging || (!ProcessInfo.processInfo.isLowPowerModeEnabled && level >= 10)
         node.tick()
         kaydet()
         status = "STATUS peers=\(transport.peerCount) carrying=\(node.carrying) relay=\(node.relay) online=\(online)"

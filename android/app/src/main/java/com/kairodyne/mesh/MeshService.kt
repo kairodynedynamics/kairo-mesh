@@ -425,7 +425,7 @@ class MeshService : Service() {
             val charging = (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
             val power = getSystemService(PowerManager::class.java)
             // Carrying for others is a favour: it stops when the owner needs the battery, and resumes on the charger.
-            val relay = charging || (!power.isPowerSaveMode && level > LOW_BATTERY)
+            val relay = charging || (!power.isPowerSaveMode && level >= LOW_BATTERY)
             // fastest discovery only while someone is looking at the screen and the battery can afford it: under
             // rubble the caller's phone must last for hours
             transport.setLowPower(!charging && (!power.isInteractive || !relay || level < 50))
@@ -481,7 +481,7 @@ class MeshService : Service() {
         private const val KONUM_MS = 6_000L // under rubble GPS rarely answers: never hold a call long for it
         private const val BUSY_MS = 2000L
         private const val IDLE_MS = 10_000L
-        private const val LOW_BATTERY = 20 // percent
+        private const val LOW_BATTERY = 10 // percent: below this the phone carries only its own mail
         private const val KONUM_TAKIP_MS = 5 * 60_000L
         private const val UYANMA_MS = 10 * 60_000L
         /** Log lines for the screen; touched only on the main thread. */

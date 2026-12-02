@@ -99,7 +99,7 @@ Aşağıdaki güvenlik testlerinden sonra düğüm kuralı sertleştirildi: puan
   2. Bora kapalıyken Ali mesajı Kurye'ye bırakır, Ali kapanır, Bora açılır: mesaj Kurye üzerinden ulaşır, Kurye makbuzla kopyasını siler ve mesajı hiçbir zaman okuyamaz.
   3. Kurye ana ekrana döner ve Android arka plan süreçlerini öldürür (`am kill`): ağ ön plan servisinde (`MeshService`) çalıştığı için Kurye mesajı taşımaya devam eder.
   4. Telefonda saklanan özel anahtar şifrelidir: dışa aktarılamayan bir Android Keystore anahtarıyla AES-GCM ile sarılır; eski sürümlerin şifresiz anahtarı ilk açılışta taşınır.
-  5. Pil: Kurye'nin pili %10'a indirilir (`dumpsys battery`): Kurye başkasının mesajını almaz; şarj normale dönünce yeniden taşır.
+  5. Pil: Kurye'nin pili %5'e indirilir (`dumpsys battery`): Kurye başkasının mesajını almaz; şarj normale dönünce yeniden taşır.
   Son çalıştırma: hepsi geçti.
 
 ## Pil ve günlük kullanım
@@ -112,7 +112,7 @@ Kurye olmak, telefonun sahibine fark ettirmeden yapılan bir iyilik olmalı. Öl
 | Yapılacak iş yokken uyanma | Her 2 sn | Yanında telefon yoksa ya da taşıdığı mesaj yoksa 10 sn; yeni komşu gelince hemen |
 | Tarama ve yayın | Sürekli dengeli kip | Ekran kapalı, güç tasarrufu ya da düşük pilde düşük güç kipi (şarjdayken dengeli) |
 | Bağlantılar | Görülen herkese, hızlı aralıkla | En fazla 7 bağlantı; boşta en yavaş bağlantı aralığı, aktarım sırasında hızlı |
-| Düşük pil (%20 altı) ya da güç tasarrufu | Herkesin mesajını taşımaya devam | Başkasının mesajını almaz; kendi mesajını gönderir ve alır, elindekileri teslim eder; şarja takılınca yeniden taşır |
+| Düşük pil (%10 altı) ya da güç tasarrufu | Herkesin mesajını taşımaya devam | Başkasının mesajını almaz; kendi mesajını gönderir ve alır, elindekileri teslim eder; şarja takılınca yeniden taşır |
 
 Gerçek telefonda pil yüzdesi olarak tüketim ölçülmedi; emülatörün pili gerçek değil.
 
