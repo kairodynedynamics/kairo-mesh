@@ -262,7 +262,7 @@ def derle():
         "".join(f"- [{ad}]({ALAN}/{'' if d == 'index' else d}): {ack}\n" for d, ad, _, ack in SIRKET + SAYFALAR + EK_SAYFALAR), encoding="utf-8")
     (CIKTI / "netlify.toml").write_text(
         '[build]\n  publish = "."\n\n[build.processing.html]\n  pretty_urls = true\n\n' +
-        operator_yonlendirme() + operator_yonlendirme("merkez") +
+        operator_yonlendirme() +
         "".join(f'[[redirects]]\n  from = "/{e}{u}"\n  to = "/404.html"\n  status = 410\n  force = true\n\n'
                 for e in ESKI for u in ("", ".html")) +
         '[[headers]]\n  for = "/*"\n  [headers.values]\n    X-Content-Type-Options = "nosniff"\n    Referrer-Policy = "strict-origin-when-cross-origin"\n'
@@ -279,7 +279,7 @@ def derle():
 
 
 def operator_yonlendirme(ad="operator"):
-    # /operator: sales demo (test root); /merkez: the central authority every public build sends calls to.
+    # /operator: sales demo (test root). The central authority has its own subdomain (internal/operator/merkez-alan.py).
     # <ad>-adres.txt holds the server behind it: a Cloudflare tunnel today, a permanent server later.
     adres_dosyasi = KOK / f"{ad}-adres.txt"
     if not adres_dosyasi.exists():

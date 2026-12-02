@@ -36,7 +36,10 @@ android {
     }
     // the operator demo (kairodynedynamics.com/operator), approved by the public test root
     val demoKurum = "\"mdUshEx3g4fN93giVHNo85Sj514ZAnJmwzN2mBU/bTU=;tIp0lLyJX6b7Co+dC7Ipt5BjJBNZXUzbnk9UVuDqQy4=;https://kairodynedynamics.com/operator;KairoMesh Operatör Demo - test;W5eevjIWZV2sLHFwyYrsWO9EjfyGC6fZYSf/Zm94HxcKPMr/1DnYSCW4QQpiTL/hm/fHl6EhtlcIXO6VMlWCBA==\""
-    val merkezKurum = "\"WWmz/W7RX7Lug6uUChBnB2innkVDMLRXUvZwTWm95AM=;SkBqLwxiD6KEtMHxDCkrrOE1eX/adFBM8NMIeGAy2+g=;https://kairodynedynamics.com/merkez;KairoMesh Merkez;yqJUjYhntsmzoJbXsu+DeXqav14tvb8DAkcEJOuUVmIG1awdVFImr8pIREbkoMOS8xFRaT+a+oiTavMoJAfgAg==\""
+    // the central authority's code holds its server address, kept out of this public repo: read from the private key
+    // folder at build time (UYGULAMA-APK-URET.bat); without it the release build carries no authority
+    val merkezKurum = "\"" + (rootProject.file("../internal/anahtarlar/merkez/kurum-kodu.txt").takeIf { it.exists() }
+        ?.readText()?.trim() ?: "") + "\""
     val ikiKok = "\"KMrne+ak0Iqr3rLzZ9uI7Qic8fWv6o/Na2H15FF25So=,mCZWxnPAXq0pTVoc5wwzaPbHgJvMARPQX626+hmR+zs=\""
     buildTypes {
         // the public build: one central authority for the whole country (regional dispatchers get their own panels

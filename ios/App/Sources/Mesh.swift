@@ -90,7 +90,7 @@ final class Mesh: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
         #else
         // the public build carries the one central authority; regional dispatchers have panels on its server
-        if defaults.string(forKey: "kurum") != Mesh.merkezKurum { defaults.set(Mesh.merkezKurum, forKey: "kurum") }
+        if !Mesh.merkezKurum.isEmpty, defaults.string(forKey: "kurum") != Mesh.merkezKurum { defaults.set(Mesh.merkezKurum, forKey: "kurum") }
         #endif
         buildNode()
         show("READY code=\(code)")
@@ -363,9 +363,13 @@ final class Mesh: NSObject, ObservableObject, CLLocationManagerDelegate {
         bekleyenYaz()
     }
 
+    // the central authority's code holds its server address, kept out of this public repo: the release build gets it
+    // through the KM_MERKEZ_KURUM build setting (Info.plist KMMerkezKurum); empty in builds without it
+    static let merkezKurum = (Bundle.main.object(forInfoDictionaryKey: "KMMerkezKurum") as? String ?? "")
+        .trimmingCharacters(in: .whitespaces)
+
     #if DEBUG || DEMO
     static let testKurumu = "rgExj/KgKZhYcPxK/NqXSk3/nmndBd5JIsybQuPvEXg=;9sbrD4AbOZNuhvB+CDzzHS+lxvMaqOmg5eulfRvSH7k=;https://kurum.example;Test Kurumu (yalnız test);epNYkhZFP0A8TRWKthNdQg0KDvNv8fwfdUA2DI5r/v6Uz+3wXYe2jrn/WFPJ8+9MpXv1/zJNzndXsG1N5tPXBA==" // test/kurum-kodu-ornek.json
-    static let merkezKurum = "WWmz/W7RX7Lug6uUChBnB2innkVDMLRXUvZwTWm95AM=;SkBqLwxiD6KEtMHxDCkrrOE1eX/adFBM8NMIeGAy2+g=;https://kairodynedynamics.com/merkez;KairoMesh Merkez;yqJUjYhntsmzoJbXsu+DeXqav14tvb8DAkcEJOuUVmIG1awdVFImr8pIREbkoMOS8xFRaT+a+oiTavMoJAfgAg=="
     static let demoKurum = "mdUshEx3g4fN93giVHNo85Sj514ZAnJmwzN2mBU/bTU=;tIp0lLyJX6b7Co+dC7Ipt5BjJBNZXUzbnk9UVuDqQy4=;https://kairodynedynamics.com/operator;KairoMesh Operatör Demo - test;W5eevjIWZV2sLHFwyYrsWO9EjfyGC6fZYSf/Zm94HxcKPMr/1DnYSCW4QQpiTL/hm/fHl6EhtlcIXO6VMlWCBA=="
     #endif
 
