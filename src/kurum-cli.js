@@ -11,15 +11,12 @@
 //   node src/kurum-cli.js onayla <kök klasörü> <kurum klasörü> "<kurum adı>"
 //       Kurumun kodunu kökle onaylar; telefonlar yalnız onaylı kodu kabul eder. Kod kurum klasörüne de yazılır.
 //   node src/kurum-cli.js sunucu <klasör> [port]
-//       Kurum sunucusunu başlatır: çağrılar <klasör>/cagrilar.jsonl'a yazılır, pano /pano adresindedir.
-//       Pano anahtarı KURUM_PANO_ANAHTARI ortam değişkeninden okunur; yoksa üretilip bir kez basılır.
-//       TLS (https) önündeki ters vekil sunucunun (nginx, Caddy) işidir. <klasör>/paneller.json varsa il panelleri de açılır.
-//   node src/kurum-cli.js panel <klasör> "<panel adı>" <il>[,<il>...]
-//       Merkez sunucuya bir il paneli ekler (ör. "Hatay" Hatay): o panel yalnız kendi illerindeki çağrıları görür,
-//       duyuru imzalayamaz. Panel anahtarı bir kez basılır; paneller.json'a yazılır.
+//       Protokolün başvuru sunucusu (deneme ve testler için): çağrıları açar, <klasör>/cagrilar.jsonl'a yazar, makbuz
+//       ve duyuru verir. Sayfası yoktur; çağrı listesi "authorization: Bearer <anahtar>" ile GET /v1/acil'dedir.
+//       Anahtar KURUM_PANO_ANAHTARI'ndan ya da <klasör>/pano-anahtari.txt'den okunur; yoksa üretilir.
 //   node src/kurum-cli.js lisans <lisans anahtarı klasörü> <kurum klasörü> "<lisans sahibi>" <panel sayısı> <YYYY-AA-GG>
-//       Merkez sunucuya lisans yazar (<kurum klasörü>/lisans.txt): kaç şehir paneli açabileceği, ne zamana kadar.
-//       Çağrılar lisansa bağlı değildir; lisans yalnız şehir paneli açmayı sınırlar.
+//       Merkez sunucuya lisans yazar (<kurum klasörü>/lisans.txt, sunucuda veri/lisans.txt): kaç il paneli
+//       açılabileceği, ne zamana kadar. Çağrılar lisansa bağlı değildir; lisans yalnız yeni il paneli açmayı sınırlar.
 //   node src/kurum-cli.js kok-sifrele <kök klasörü> <hedef .enc dosyası>
 //       Kök anahtarı parolayla şifreler (scrypt + AES-256-GCM), çözerek doğrular. Düz dosyayı silmez (KOK-USB.bat siler).
 //   onayla komutu kök klasörü yerine .enc dosyasını da alır; parolayı sorar.
@@ -27,7 +24,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, chmodSync } from 'n
 import { join } from 'node:path';
 import { randomBytes, scryptSync, createCipheriv, createDecipheriv } from 'node:crypto';
 import { createIdentity, createSigner } from './crypto.js';
-import { createAuthority, gatewayServer, kurumKoduOnayla, ilAdi, panelOzeti } from './kurum.js';
+import { createAuthority, gatewayServer, kurumKoduOnayla } from './kurum.js';
 import { lisansAc, lisansYaz, lisansImzaci } from './lisans.js';
 
 const [komut, klasor, arg] = process.argv.slice(2);
@@ -111,18 +108,6 @@ if (komut === 'anahtar' && klasor && arg) {
   if (!coz(sifreli, p1).equals(duz)) throw new Error('doğrulama başarısız');
   writeFileSync(arg, sifreli);
   console.log(`Şifreli kök anahtar yazıldı ve doğrulandı: ${arg}`);
-} else if (komut === 'panel' && klasor && arg && process.argv[5]) {
-  const iller = process.argv[5].split(',').map((x) => [x, ilAdi(x)]);
-  const yok = iller.filter(([, a]) => !a).map(([x]) => x);
-  if (yok.length) throw new Error(`bilinmeyen il: ${yok.join(', ')}`);
-  const yol = join(klasor, 'paneller.json');
-  const liste = existsSync(yol) ? JSON.parse(readFileSync(yol, 'utf8')) : [];
-  if (liste.some((p) => p.ad === arg)) throw new Error(`"${arg}" paneli zaten var`);
-  const token = randomBytes(18).toString('base64url');
-  liste.push({ ad: arg, iller: iller.map(([, a]) => a), ozet: panelOzeti(token), olusturma: new Date().toISOString() });
-  gizliYaz(yol, liste);
-  console.log(`"${arg}" paneli eklendi (${iller.map(([, a]) => a).join(', ')}). Panel anahtarı (bir kez gösterilir):
-${token}`);
 } else if (komut === 'lisans' && klasor && arg && process.argv[5] && process.argv[6] && process.argv[7]) {
   const l = JSON.parse(readFileSync(join(klasor, 'lisans-anahtar.json'), 'utf8'));
   const metin = lisansYaz({ kurum: process.argv[5], panel: Number(process.argv[6]), bitis: process.argv[7] },
@@ -158,21 +143,16 @@ ${token}`);
     saklamaMs: Number(process.env.KURUM_SAKLAMA_GUN ?? 30) * 86400000 || null,
     onReport: (e) => console.log(`${new Date().toISOString()} ÇAĞRI aciliyet=${e.report.aciliyet ?? '?'} tür=${e.report.tur ?? '?'} kişi=${e.report.kisi ?? '?'}`),
   });
-  // the central desk's key: KURUM_PANO_ANAHTARI, else <klasör>/pano-anahtari.txt; created there on first start
+  // the key that lists calls: KURUM_PANO_ANAHTARI, else <klasör>/pano-anahtari.txt; created there on first start
   const tYol = join(klasor, 'pano-anahtari.txt');
   let token = process.env.KURUM_PANO_ANAHTARI || (existsSync(tYol) ? readFileSync(tYol, 'utf8').trim() : '');
   if (!token) {
     token = randomBytes(18).toString('base64url'); writeFileSync(tYol, token + '\n', { mode: 0o600 });
-    console.log(`Merkez pano anahtarı üretildi (${tYol}): ${token}`);
+    console.log(`Çağrı listesi anahtarı üretildi (${tYol}): ${token}`);
   }
   const port = Number(arg ?? 8080);
-  const pYol = join(klasor, 'paneller.json'), paneller = existsSync(pYol) ? JSON.parse(readFileSync(pYol, 'utf8')) : [];
-  const lYol = join(klasor, 'lisans.txt'), lisans = existsSync(lYol) ? lisansAc(readFileSync(lYol, 'utf8')) : null;
-  if (existsSync(lYol) && !lisans) console.log('UYARI: lisans.txt imzası geçersiz; şehir paneli açılamaz.');
-  gatewayServer(kurum, { token, paneller, lisans, panelKaydet: (l) => gizliYaz(pYol, l) }).listen(port, () => {
-    console.log(lisans ? `Lisans: ${lisans.kurum}, ${lisans.panel} şehir paneli, son gün ${lisans.bitis}${lisans.gecerli ? '' : ' (SÜRESİ DOLDU)'}` : 'Lisans yok: şehir paneli açılamaz.');
-    if (paneller.length) console.log(`Şehir panelleri: ${paneller.map((p) => p.ad).join(', ')}`);
-    console.log(`Kurum sunucusu ${port} portunda. Pano: http://localhost:${port}/pano?t=<pano anahtarı>`);
+  gatewayServer(kurum, { token }).listen(port, () => {
+    console.log(`Başvuru sunucusu ${port} portunda. Çağrılar: GET http://localhost:${port}/v1/acil`);
     console.log(k.onayliKod ? `Kurum kodu: ${k.onayliKod}` : 'Kurum kodu henüz kökle onaylanmadı (onayla komutu); telefonlar onaysız kodu kabul etmez.');
     console.log(`Kayıtlı çağrı: ${kurum.reports.length}`);
   });

@@ -7,7 +7,7 @@ import { createIdentity, open } from '../src/crypto.js';
 import { createNode } from '../src/node.js';
 import { createAuthority } from '../src/kurum.js';
 
-const file = process.argv[2] ?? new URL('./app/build/interop-from-kotlin.json', import.meta.url);
+const file = process.argv[2] ?? new URL('./kairomesh/build/interop-from-kotlin.json', import.meta.url);
 const x = JSON.parse(readFileSync(file, 'utf8'));
 const ali = createIdentity(Buffer.from('11'.repeat(32), 'hex'));
 const bora = createIdentity(Buffer.from('22'.repeat(32), 'hex'));

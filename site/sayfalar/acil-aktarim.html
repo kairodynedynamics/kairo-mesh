@@ -10,7 +10,7 @@
   <div class="sar">
     <h2>Akış</h2>
     <ol class="adimlar">
-      <li><div><h3>Ayşe enkaz altında, şebeke yok</h3><p>Uygulamaya "antakya ürgenpaşa mh enkaz altındayız 3 kişi bebek var" yazar. Telefondaki model bunu yapılandırılmış kayda çevirir: tür <em>enkaz</em>, aciliyet <em>1</em>, kişi <em>3</em>, özel durum <em>bebek</em>, il/ilçe/mahalle. GPS konumu ve doğruluğu eklenir. Ham metin de kayıtla birlikte gider; model yanılsa bile kurum asıl mesajı görür.</p></div></li>
+      <li><div><h3>Ayşe enkaz altında, şebeke yok</h3><p>Uygulamaya "antakya ürgenpaşa mh enkaz altındayız 3 kişi bebek var" yazar. İsterse yazmadan, tek dokunuşla durumunu seçer. GPS konumu ve doğruluğu eklenir. Yazdığı metin kuruma olduğu gibi gider.</p></div></li>
       <li><div><h3>Mesaj kuruma mühürlenir</h3><p>Uygulamaya gömülü kurum anahtarıyla şifrelenir. Taşıyıcılar ve ara telefonlar ne içeriği ne konumu ne de göndereni görebilir.</p></div></li>
       <li><div><h3>Çevredeki her telefon taşır</h3><p>Tanıdık olmak gerekmez. Acil mesaj, duyurularda ve iletim bütçesinde her zaman önce gelir; mesaj başına 8 kopya dolaşır, tek bir telefona bağımlı kalınmaz.</p></div></li>
       <li><div><h3>İnternete ulaşan ilk telefon iletir</h3><p>İnterneti olan herhangi bir telefon, sahibine bir şey sormadan mesajı arka planda kurumun sunucusuna yükler. Enkaz bölgesinden çıkıp sinyal bulan bir taşıyıcı da yolda topladığı acil mesajları kendiliğinden iletir.</p></div></li>
@@ -21,20 +21,18 @@
 
 <section class="bolum">
   <div class="sar">
-    <h2>Telefonda anlamlandırma</h2>
-    <p>Afet anında yazılan mesajlar bozuktur: büyük-küçük harf karışık, Türkçe karakterler eksik, harfler atlanmış, kelimeler bitişik. Telefonda çalışan küçük bir model mesajı kurumun işleyebileceği bir kayda çevirir ve aciliyete göre sıraya koyar. Kayıt ortalama 60 bayttır; Bluetooth paketine ve gerektiğinde SMS'e sığar.</p>
+    <h2>Çağrıda ne gider?</h2>
+    <p>Çağrıyı yapan kişi ne seçtiyse ve ne yazdıysa o gider. Kurumdaki görevli metni olduğu gibi okur.</p>
     <div class="tablo"><table>
       <thead><tr><th>Alan</th><th>Örnek</th></tr></thead>
       <tbody>
-        <tr><td>Olay türü</td><td>enkaz, sağlık, yangın, barınma, gıda/su, kayıp, iş makinesi, güvende, bilgi</td></tr>
-        <tr><td>Aciliyet</td><td>1 (hayati) – 4 (bilgi); bebek, yaralı ya da hamile varsa bir kademe yükselir</td></tr>
-        <tr><td>Kişi sayısı</td><td>rakamla ya da yazıyla ("üç kişiyiz")</td></tr>
-        <tr><td>Adres</td><td>il, ilçe, mahalle, sokak, bina</td></tr>
-        <tr><td>Özel durum</td><td>çocuk, bebek, yaşlı, yaralı, hamile, engelli, ses geliyor, ses gelmiyor</td></tr>
+        <tr><td>Olay türü</td><td>enkaz, yaralı, yangın/gaz, başka afet acili, barınak, yiyecek/su, güvende</td></tr>
+        <tr><td>Kişi sayısı</td><td>+/− düğmesiyle; bilinmiyorsa boş kalır</td></tr>
+        <tr><td>Serbest metin</td><td>adres, kat, kim var; en çok 500 karakter</td></tr>
+        <tr><td>Özel durum</td><td>bebek, çocuk, yaşlı, yaralı, hamile, engelli</td></tr>
         <tr><td>Konum</td><td>GPS enlem, boylam, doğruluk (m), ölçüm zamanı</td></tr>
       </tbody>
     </table></div>
-    <p>Telefondaki model, telefon yazımını taklit eden 1 milyon örnekle eğitildi ve eğitimde hiç görmediği adlar ve kalıplarla ölçülüyor. Asıl ölçüt, hayati bir çağrıyı "acil değil" sanma oranıdır. Model bunu henüz yeterince düşük tutamadığı için yazıyla gelen her çağrı en az "acil" gönderilir; bu kuralla hayati çağrı kaçırma %0'dır. Model türü, adresi ve kişi sayısını doldurur. Ayrıntılar <a href="dogrulama.html#triyaj">doğrulama sayfasında</a>.</p>
   </div>
 </section>
 

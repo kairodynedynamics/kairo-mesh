@@ -53,17 +53,6 @@
   </div>
 </section>
 
-<section class="bolum" id="triyaj">
-  <div class="sar">
-    <h2>Yardım mesajı anlamlandırma</h2>
-    <p>Telefon yazımını taklit eden sentetik veri: küçük/büyük harf, aksansız yazım, Türkçe Q klavyede komşu tuş hatası, harf atlama ve yer değiştirme, kısaltmalar (mh, sk, apt, kş), bitişik kelimeler, harf uzatma ("acilll"), yazıyla sayılar. 1.000.000 eğitim örneği; test kümesi eğitimde hiç görülmeyen kalıplar, mahalle, sokak, bina ve kişi adlarıyla kurulur.</p>
-    <p>Test kümesindeki olay ifadeleri ("tavan çöktü üstümüze", "susuz kaldık" gibi) eğitimde hiç geçmez. Bu yüzden anahtar kelime arayan kural tabanlı yöntem burada çöker. Telefondaki model 3,4 MB'tır, internet istemez ve Android ile iOS'ta aynı sonucu verir. Güvenlik kuralı: model bir çağrıyı kuraldan daha az acil sayamaz.</p>
-    <p><strong>Sınırlama ve önlem:</strong> Model, hiç görmediği ifadelerde hayati çağrıların yaklaşık %13'ünü düşük aciliyetle sınıflıyor. Bu yüzden uygulamada acil ekranından yalnızca yazıyla gelen bir çağrı, model ne derse desin en az "acil" (2) olarak gönderilir; model yalnızca türü, adresi ve kişi sayısını doldurur. Bu kuralla iki test kümesinde de hayati çağrı kaçırma %0'dır. Bedeli: yazıyla gelen her çağrı kurumda en az "acil" görünür. Ayrıntılı tablo: <code>triyaj/model/olcum.json</code>.</p>
-    <!--TRIYAJ_TABLO-->
-    <p class="soluk kucuk">Veri sentetiktir. Gerçek mesajlardan elle etiketlenmiş bir test kümesi kurulmadan sahadaki başarı bilinemez; bu küme pilot ortağıyla kurulacaktır.</p>
-  </div>
-</section>
-
 <section class="bolum" id="saldiri">
   <div class="sar">
     <h2>Saldırı testleri</h2>
@@ -93,9 +82,9 @@
     <div class="tablo"><table>
       <thead><tr><th>Platform</th><th>Test</th><th>Kapsam</th></tr></thead>
       <tbody>
-        <tr><td>Referans (JavaScript)</td><td>45</td><td>Şifreleme test vektörü, gerçek dünya taşıyıcı senaryoları, saldırılar, acil aktarım (HTTP üzerinden uçtan uca dahil), kök onaylı kurum kodu, kurum panosu uyarı işaretleri, bozuk raporla çökme denemesi</td></tr>
-        <tr><td>Android (Kotlin)</td><td>26</td><td>Test vektörleriyle bayt bayt uyum, düğüm senaryoları, saldırılar, telefonda anlamlandırma, kurum kodu, Ed25519 (RFC 8032 vektörleri)</td></tr>
-        <tr><td>iOS (Swift)</td><td>24 + 2 arayüz</td><td>Aynı test vektörleri; iPhone ve iPad simülatörlerinde arayüz testi (seçim, geri alma, 5 sn iptal, gönderme)</td></tr>
+        <tr><td>Referans (JavaScript)</td><td>85</td><td>Şifreleme test vektörü, gerçek dünya taşıyıcı senaryoları, saldırılar, acil aktarım (HTTP üzerinden uçtan uca dahil), kök onaylı kurum kodu, kurum panosu uyarı işaretleri, bozuk raporla çökme denemesi</td></tr>
+        <tr><td>Android (Kotlin)</td><td>46</td><td>Test vektörleriyle bayt bayt uyum, düğüm senaryoları, saldırılar, kurum kodu, kurum yanıtları, Ed25519 (RFC 8032 vektörleri)</td></tr>
+        <tr><td>iOS (Swift)</td><td>35 + 2 arayüz</td><td>Aynı test vektörleri; iPhone ve iPad simülatörlerinde arayüz testi (seçim, geri alma, 5 sn iptal, gönderme)</td></tr>
         <tr><td>Üç sanal Android telefon</td><td>5 senaryo</td><td>Doğrudan mesaj, taşıyıcı üzerinden teslim, arka planda çalışma, şifreli anahtar, düşük pil</td></tr>
       </tbody>
     </table></div>

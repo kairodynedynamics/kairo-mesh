@@ -3,13 +3,6 @@ import XCTest
 // Runs the real app on a simulator. Simulators have no Bluetooth, so this covers what can be checked without radio:
 // the emergency screen, undoing a mistaken tap, the countdown, sealing a call, and that the identity survives a relaunch.
 final class KairoMeshUITests: XCTestCase {
-    private func type(_ app: XCUIApplication, _ field: String, _ text: String) {
-        let f = app.textFields[field]
-        XCTAssertTrue(f.waitForExistence(timeout: 10), "field \(field)")
-        f.tap()
-        f.typeText(text)
-    }
-
     // The Bluetooth and location permission prompts belong to SpringBoard and would swallow the first taps. On a fresh
     // install both appear, one after the other; the location one says "Allow While Using App".
     // kurumYok: start as a build with no authority built in; otherwise a test authority whose address does not exist
@@ -21,7 +14,7 @@ final class KairoMeshUITests: XCTestCase {
         let allow = springboard.buttons.matching(NSPredicate(format:
             "label IN {'Allow', 'OK', 'İzin Ver', 'Tamam', 'Allow While Using App', 'Uygulamayı Kullanırken İzin Ver'}")).firstMatch
         for _ in 0..<3 where allow.waitForExistence(timeout: 5) { allow.tap() }
-        XCTAssertTrue(app.buttons["acilGonder"].waitForExistence(timeout: 10), "emergency screen shown")
+        XCTAssertTrue(app.buttons["ana"].waitForExistence(timeout: 10), "emergency screen shown")
     }
 
     // isHittable is already true when only part of a tall button shows at the bottom edge, and a tap at its centre
@@ -42,34 +35,54 @@ final class KairoMeshUITests: XCTestCase {
         return app.staticTexts.matching(identifier: "log").matching(predicate).firstMatch.waitForExistence(timeout: timeout)
     }
 
+    private func ana(_ app: XCUIApplication, _ yazi: String, timeout: TimeInterval = 10) {
+        let p = NSPredicate(format: "label CONTAINS %@", yazi)
+        XCTAssertTrue(app.buttons.matching(identifier: "ana").matching(p).firstMatch.waitForExistence(timeout: timeout), "main button: \(yazi)")
+    }
+
     // Without an authority the call is refused and the screen says why; with the built-in one it is sealed and queued.
     // (Codes no root approved are refused in KurumKoduTests: there is no screen to enter one any more.)
     func testEmergencyCall() {
         let app = XCUIApplication()
         launch(app, kurumYok: true)
+        XCTAssertTrue(app.staticTexts["uyari"].label.contains("kurum tanımlı değil"))
+        ana(app, "Önce durumunuzu seçin")
         app.buttons["tur_enkaz"].tap()
         XCTAssertEqual(app.buttons["tur_enkaz"].value as? String, "seçili")
         app.buttons["tur_enkaz"].tap() // a second tap undoes a mistaken one
         XCTAssertEqual(app.buttons["tur_enkaz"].value as? String, "seçili değil")
         app.buttons["tur_enkaz"].tap()
-        scrollTo(app.buttons["acilGonder"], in: app)
-        app.buttons["acilGonder"].tap()
-        XCTAssertTrue(app.staticTexts["acilDurum"].waitForExistence(timeout: 5))
-        XCTAssertTrue(log(app, contains: "ERROR kurum kodu yok"))
+        ana(app, "Çağrıyı gönder")
+        app.buttons["ana"].tap()
+        XCTAssertFalse(app.buttons["iptal"].waitForExistence(timeout: 2), "no countdown for a call that cannot go")
 
         app.terminate()
         launch(app)
-        scrollTo(app.buttons["tur_enkaz"], in: app, direction: "down")
+        if !app.buttons["tur_enkaz"].waitForExistence(timeout: 3) { return XCTFail("a new launch starts on the form") }
         app.buttons["tur_enkaz"].tap()
-        scrollTo(app.buttons["acilGonder"], in: app)
         // a stray tap must not send: the countdown can be cancelled, and nothing is sealed
-        app.buttons["acilGonder"].tap()
+        app.buttons["ana"].tap()
         XCTAssertTrue(app.buttons["iptal"].waitForExistence(timeout: 3))
         app.buttons["iptal"].tap()
         XCTAssertFalse(log(app, contains: "ACIL_GONDERILDI", timeout: 7), "cancelled during the countdown")
-        app.buttons["acilGonder"].tap()
+        app.buttons["ana"].tap()
         app.buttons["hemenGonder"].tap()
         XCTAssertTrue(log(app, contains: "ACIL_GONDERILDI", timeout: 20))
+        let izin = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons.matching(NSPredicate(format: "label IN {'Allow', 'İzin Ver'}")).firstMatch
+        if izin.waitForExistence(timeout: 5) { izin.tap() } // notifications, asked after the first call
+        ana(app, "Sesli sinyal çal")
+        XCTAssertTrue(app.staticTexts["acilDurum"].label.hasPrefix("Çağrınız"))
+
+        // the same call after a restart; then withdrawn, and put back with one tap
+        app.terminate()
+        launch(app)
+        XCTAssertTrue(app.staticTexts["acilDurum"].waitForExistence(timeout: 5))
+        scrollTo(app.buttons["duzelt"], in: app)
+        app.buttons["duzelt"].tap()
+        ana(app, "Geri al")
+        app.buttons["ana"].tap()
+        ana(app, "Sesli sinyal çal")
+        XCTAssertTrue(log(app, contains: "GERI_ALINDI"))
     }
 
     func testKeepsIdentityAcrossLaunches() {
@@ -81,13 +94,5 @@ final class KairoMeshUITests: XCTestCase {
         app.terminate()
         launch(app)
         XCTAssertTrue(log(app, contains: "READY code=\(code)", timeout: 30), "identity is kept in the Keychain across launches")
-    }
-}
-
-private extension XCUIElement {
-    func clearAndType(_ text: String) {
-        tap()
-        if let value = value as? String, !value.isEmpty { typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count)) }
-        typeText(text)
     }
 }

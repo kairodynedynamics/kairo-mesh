@@ -27,7 +27,7 @@ const aliEid = frames[0].subarray(1, 9), handle = frames[0].subarray(10, 18);
 const boraEid = ephemeralId(recognitionKey(bora.pub), T);
 node.receive(Buffer.concat([Buffer.from([2]), boraEid, aliEid, handle, Buffer.from([4]), Buffer.alloc(8)]));
 
-writeFileSync(new URL('./app/src/test/resources/vectors.json', import.meta.url), JSON.stringify({
+writeFileSync(new URL('./kairomesh/src/test/resources/vectors.json', import.meta.url), JSON.stringify({
   rng: { seed: 0xdeadbeef, out: Array.from({ length: 5 }, () => r()) },
   fountain: { message: hex(message), k: enc.k, packets: [0, 1, 2, enc.k, enc.k + 5, 123456789, 0xffffffff].map((s) => ({ seed: s, data: hex(enc.packet(s).data) })) },
   ids: { key: hex(sha256('k')), time: T, eid: hex(ephemeralId(sha256('k'), T)) },

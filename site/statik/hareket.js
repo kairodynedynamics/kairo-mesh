@@ -236,8 +236,8 @@
       return { ornek, nokta, duguU };
     })();
 
-    const MESAJ = 'enkazdayız 3 kş bebek var acill';
-    const CIPLER = [['tür: enkaz · 1', R.acil], ['kişi: 3', R.vurgu], ['özel: bebek', R.vurgu], ['GPS ±12 m', R.vurgu]];
+    const MESAJ = 'enkazdayız, 3 kişi, bebek var';
+    const CIPLER = [['tür: enkaz', R.acil], ['kişi: 3', R.vurgu], ['özel: bebek', R.vurgu], ['GPS ±12 m', R.vurgu]];
     const CIP_YER = [[22, 100], [22, 128], [96, 128], [22, 156]]; // balonun altı; telefonlarla çakışmaz
     const yildiz = Array.from({ length: 70 }, (_, i) => [(i * 97.3) % W, (i * 57.7 + 13) % H, ((i * 31) % 7) / 7]);
     let dpr = 1, olcek = 1;

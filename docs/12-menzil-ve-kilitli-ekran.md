@@ -40,7 +40,12 @@ Aynı telefonun iki yayını iki ayrı Bluetooth adresiyle duyulduğundan, yayı
 izlemeye yaramaz. Saha ölçümü için her bağlantı şu biçimde günlüğe yazılır:
 `connecting <adres> phy=uzun|normal rssi=<dBm>` ve `peer ready <adres> phy=…`.
 
-**iOS (`Mesh.swift`, `BleTransport.swift`).** "Kullanırken" izninden sonra bir kez "Her zaman" konum izni istenir.
+**Bağlantı sırası (Android ve iOS, 0.8.0).** Telefon en çok 7 bağlantı tutar. Hepsi doluyken yeni bir telefon duyulursa, en az
+bir dakikadır bağlı ve gönderecek bir şeyi kalmamış en eski bağlantı yerini ona bırakır, iki dakika sonra yeniden sıraya
+girer. Önceden kalabalık bir toplanma alanında telefon hep aynı yedi telefonla konuşuyordu; yedi sessiz sahte cihaz da onu
+ağdan ayırabiliyordu. Günlük satırı: `rotate`. Gerçek cihazda henüz ölçülmedi.
+
+**iOS (`KairoMesh.swift`, `BleTransport.swift`).** "Kullanırken" izninden sonra bir kez "Her zaman" konum izni istenir.
 İzin verilirse iOS, KairoMesh iBeacon'ı yakına geldiğinde uygulamayı uyandırır. Bu, ekran kilitliyken ve iOS
 uygulamayı sonlandırdıktan sonra da geçerlidir; kullanıcının uygulamayı elle kapatması hariç. Uygulama taramayı
 tazeler ve iOS'un verdiği kısa sürede mesaj alışverişi yapar (günlük: `UYANDI_YAKIN`). Konum kaydedilmez ve

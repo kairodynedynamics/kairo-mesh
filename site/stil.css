@@ -266,21 +266,6 @@ html:not(.js) :is(.y-kurum-hat, .y-tamam, .y-kayit), .az-hareket :is(.y-kurum-ha
   text-shadow: 0 1px 2px rgba(0,0,0,.35); }
 @media (max-width: 640px) { .cizelge-satir { grid-template-columns: 1fr 1fr; } .cizelge-ad { grid-column: 1 / -1; margin-bottom: -6px; } .cizelge-satir.baslik span:first-child { display: none; } }
 
-/* --- dönüşüm kartı (triyaj) --------------------------------------------------------------------------- */
-.ortala { align-items: center; }
-.donusum { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 20px; padding: 22px; min-width: 0; }
-.donusum .ham { font-style: italic; color: var(--acil); background: var(--acil-zemin); border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; }
-.donusum dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.donusum dl div { background: var(--zemin2); border-radius: 10px; padding: 10px 12px; min-width: 0; }
-.donusum .genis { grid-column: 1 / -1; }
-.donusum dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--soluk); font-weight: 650; }
-.donusum dd { margin: 2px 0 0; font-weight: 650; overflow-wrap: anywhere; } .donusum dd.acil { color: var(--acil); }
-.js:not(.az-hareket) .donusum dl div { opacity: 0; transform: translateY(10px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
-.js:not(.az-hareket) .donusum.gorundu dl div { opacity: 1; transform: none; }
-.donusum.gorundu dl div:nth-child(1) { transition-delay: .35s; } .donusum.gorundu dl div:nth-child(2) { transition-delay: .5s; }
-.donusum.gorundu dl div:nth-child(3) { transition-delay: .65s; } .donusum.gorundu dl div:nth-child(4) { transition-delay: .8s; }
-.donusum.gorundu dl div:nth-child(5) { transition-delay: .95s; }
-
 /* --- bento ------------------------------------------------------------------------------------------ */
 .bento { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); margin-top: 28px; }
 .bento .genis { grid-column: span 2; }

@@ -53,4 +53,3 @@ Her satır 5 tohumun toplamıdır (5 × 30 = 150 çağrı). Hücreler, çağrıl
 
 - Bütün parametreler tahmindir: menzil, sıkışıklık, insan hareketi. Doğrulanmaları için gerçek telefonlarla saha tatbikatı gerekir (yol haritası, Faz 2).
 - Radyo modeli basittir: menzil içindeki herkes çerçeveyi alır; çakışma ve parazit modellenmez. Kalabalık toplanma alanlarında bunun etkisi ancak sahada ölçülebilir.
-- Simülasyonda çağrılar yapılandırılmış olarak yazılır. Serbest metinden ayrıştırma (`triyaj/`) ayrı ölçülür.

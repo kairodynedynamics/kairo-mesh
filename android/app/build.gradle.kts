@@ -10,19 +10,17 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = "com.kairodyne.mesh"
-        minSdk = 33 // X25519 (XDH) in the platform crypto provider
+        minSdk = 29 // Android 10: foreground service types; see kairomesh/build.gradle.kts
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.7.0"
-        // test automation drives the screen through intent extras (MainActivity); never in a build that is handed out
-        buildConfigField("boolean", "OTOMASYON", "false")
-        // Root keys that may approve authority codes (src/kurum-cli.js kok/onayla). Release builds trust only the
-        // production root, whose private half is kept offline; debug builds also trust the public test root
+        versionCode = 13
+        versionName = "0.9.0"
+        // An extra root that may approve authority codes. Release builds trust only the production root built into the
+        // library, whose private half is kept offline; debug and demo builds also trust the public test root
         // (test/kok-test) so tests and emulators can mint codes.
-        buildConfigField("String", "KOKLER", "\"KMrne+ak0Iqr3rLzZ9uI7Qic8fWv6o/Na2H15FF25So=\"")
+        manifestPlaceholders["ekKok"] = ""
         // release: authority servers only over https; debug: also http, for the emulator test against 10.0.2.2
         manifestPlaceholders["cleartext"] = "false"
-        buildConfigField("String", "DEMO_KURUM", "\"\"")
+        manifestPlaceholders["kurum"] = ""
     }
     // the upload key lives outside the repository (internal/anahtarlar/android/imza.properties); without it the
     // release and demo builds come out unsigned, as in CI
@@ -35,54 +33,47 @@ android {
         }
     }
     // the operator demo (kairodynedynamics.com/operator), approved by the public test root
-    val demoKurum = "\"mdUshEx3g4fN93giVHNo85Sj514ZAnJmwzN2mBU/bTU=;tIp0lLyJX6b7Co+dC7Ipt5BjJBNZXUzbnk9UVuDqQy4=;https://kairodynedynamics.com/operator;KairoMesh Operatör Demo - test;W5eevjIWZV2sLHFwyYrsWO9EjfyGC6fZYSf/Zm94HxcKPMr/1DnYSCW4QQpiTL/hm/fHl6EhtlcIXO6VMlWCBA==\""
+    val demoKurum = "mdUshEx3g4fN93giVHNo85Sj514ZAnJmwzN2mBU/bTU=;tIp0lLyJX6b7Co+dC7Ipt5BjJBNZXUzbnk9UVuDqQy4=;https://kairodynedynamics.com/operator;KairoMesh Operatör Demo - test;W5eevjIWZV2sLHFwyYrsWO9EjfyGC6fZYSf/Zm94HxcKPMr/1DnYSCW4QQpiTL/hm/fHl6EhtlcIXO6VMlWCBA=="
     // the central authority's code holds its server address, kept out of this public repo: read from the private key
     // folder at build time (UYGULAMA-APK-URET.bat); without it the release build carries no authority
-    val merkezKurum = "\"" + (rootProject.file("../internal/anahtarlar/merkez/kurum-kodu.txt").takeIf { it.exists() }
-        ?.readText()?.trim() ?: "") + "\""
-    val ikiKok = "\"KMrne+ak0Iqr3rLzZ9uI7Qic8fWv6o/Na2H15FF25So=,mCZWxnPAXq0pTVoc5wwzaPbHgJvMARPQX626+hmR+zs=\""
+    val merkezKurum = rootProject.file("../internal/anahtarlar/afad/kurum-kodu.txt").takeIf { it.exists() }
+        ?.readText()?.trim() ?: ""
+    val testKoku = "mCZWxnPAXq0pTVoc5wwzaPbHgJvMARPQX626+hmR+zs="
     buildTypes {
         // the public build: one central authority for the whole country (regional dispatchers get their own panels
         // on the central server, src/kurum.js), approved by the production root
         getByName("release") {
             if (imza != null) signingConfig = signingConfigs.getByName("yukleme")
-            buildConfigField("String", "DEMO_KURUM", merkezKurum)
+            // R8: smaller and renamed code, unused code and resources removed, and no log lines in the public build
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "kurallar.pro", "gunluksuz.pro")
+            manifestPlaceholders["kurum"] = merkezKurum
         }
         getByName("debug") {
-            buildConfigField("String", "KOKLER", ikiKok)
+            manifestPlaceholders["ekKok"] = testKoku
             manifestPlaceholders["cleartext"] = "true"
-            buildConfigField("String", "DEMO_KURUM", demoKurum)
-            buildConfigField("boolean", "OTOMASYON", "true")
+            manifestPlaceholders["kurum"] = demoKurum
         }
         // the build handed out for demos: a release build (not debuggable, https only, no automation extras) whose
         // only authority is the built-in operator demo. It trusts the test root because that is what approved the
         // demo code; nothing from outside can set another code, since the app has no field and takes no extras.
         create("demo") {
             initWith(getByName("release"))
-            buildConfigField("String", "KOKLER", ikiKok)
-            buildConfigField("String", "DEMO_KURUM", demoKurum)
+            // keeps its log: the field test (docs/12) reads ranges and deliveries from it
+            setProguardFiles(listOf(getDefaultProguardFile("proguard-android-optimize.txt"), file("kurallar.pro")))
+            manifestPlaceholders["ekKok"] = testKoku
+            // -PtestKurumDosyasi=<onaylı kod dosyası>: test sunucusuna bağlı deneme APK'sı (kod test köküyle onaylı olmalı)
+            val testKurum = (findProperty("testKurumDosyasi") as String?)?.let { file(it).readText().trim() }
+            manifestPlaceholders["kurum"] = testKurum ?: demoKurum
             matchingFallbacks += "release"
         }
     }
-    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    // on-device triage: the character model (triyaj/model.py agirlik, 3.4 MB) and the Turkish encoder
-    // (triyaj/kodlayici.py telefon, 23.5 MB); stored uncompressed so they load without inflating
-    sourceSets["main"].assets.srcDirs("../../triyaj/telefon")
-    androidResources { noCompress += "bin" }
 }
 
-dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303") // Android's org.json is a stub in local unit tests
-}
-
-// TriyajTest reads the exported model at run time: a new export must re-run the tests
-tasks.withType<Test>().configureEach { inputs.dir("../../triyaj/telefon") }
-
-// generated Java sources (BuildConfig) are UTF-8; the system code page here is not
-tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
+dependencies { implementation(project(":kairomesh")) }

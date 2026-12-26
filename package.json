@@ -6,7 +6,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
     "bench": "node src/bench.js"
   }
 }

@@ -1,6 +1,6 @@
 # 10 — Mağaza ve dağıtım: Play Console ve App Store Connect'e girilecekler
 
-Bu belge, mağaza formlarına girilecek yanıtları ve gerekçe metinlerini tek yerde toplar. Yanıtlar uygulamanın 0.6.0 sürümündeki koda göre yazılmıştır. Kod değişirse bu belge de güncellenmelidir. Gizlilik politikası: https://kairodynedynamics.com/gizlilik
+Bu belge, mağaza formlarına girilecek yanıtları ve gerekçe metinlerini tek yerde toplar. Yanıtlar uygulamanın 0.9.0 sürümündeki koda göre yazılmıştır. Kod değişirse bu belge de güncellenmelidir. Gizlilik politikası: https://kairodynedynamics.com/gizlilik
 
 ## 1. Derlemeler
 
@@ -78,5 +78,5 @@ Formların yanıtları (bölüm 2 ve 3) şimdiden hazırdır; kod geldiğinde ya
 ## 6. Bilinen sınırlar (dağıtımdan önce bilinmeli)
 
 - **Arka plandaki iPhone'u Android göremez.** iOS, arka plandaki uygulamanın Bluetooth duyurusunu "taşma" alanına koyar ve Android'in hizmet kimliğine göre yaptığı tarama bunu bulmaz. Ekranı açık iPhone'u Android bulur; arka plandaki iki iPhone ise birbirini ancak yavaş bulur. Gerçek cihazda ölçülmeli.
-- **Android 12 ve altı desteklenmiyor** (minSdk 33). Bunun nedeni, X25519 için platformun kripto sağlayıcısına dayanılması. Saf Kotlin bir X25519 ile minSdk 26'ya inilebilir.
-- **iOS'ta iş kanıtı ve model** gerçek cihazda ölçülmedi.
+- **Android 10 ve üstü desteklenir** (minSdk 29, 0.8.0). Sistemde X25519 yoksa uygulamanın kendi uygulaması kullanılır (`core/X25519.kt`; RFC 7748 vektörleri ve JDK ile bayt bayt karşılaştırma). Android 10 ve 11'de yakındaki telefonları bulmak için konum izni ve açık konum gerekir (sistem kuralı); ekran bunu söyler. Android 10-12'de **gerçek telefonda henüz denenmedi**.
+- **iOS'ta iş kanıtı** gerçek cihazda ölçülmedi.

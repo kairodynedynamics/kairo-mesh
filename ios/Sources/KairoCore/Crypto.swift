@@ -1,3 +1,4 @@
+import Foundation
 #if canImport(CryptoKit)
 import CryptoKit
 #else
@@ -95,10 +96,16 @@ private func zeroBits(_ h: Bytes) -> Int {
     for b in h { if b == 0 { n += 8; continue }; n += b.leadingZeroBitCount; break }
     return n
 }
-public func addWork(_ sealed: Bytes, bits: Int = powBits) -> Bytes {
-    var i: UInt64 = 0
+// The nonce is [day u32][counter u32]: work counts only around the day it was made for, so junk cannot be piled up
+// before a disaster (see src/crypto.js).
+private func isGunu(_ timeMs: Int64) -> Int64 { min(max(Int64((Double(timeMs) / Double(dayMs)).rounded(.down)), 0), 0xFFFF_FFFF) }
+public func addWork(_ sealed: Bytes, bits: Int = powBits, timeMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> Bytes {
+    var i = UInt64(isGunu(timeMs)) << 32
     while true { let nonce = be64(i); i += 1; if zeroBits(sha256(sealed, nonce)) >= bits { return sealed + nonce } }
 }
+public func workDay(_ env: Bytes) -> Int64 { env.count > 8 ? Int64(env.u32(env.count - 8)) : 0 }
+/// Work made for about the day of `timeMs`: clocks differ a little, and a call is carried into the next day.
+public func workFresh(_ env: Bytes, _ timeMs: Int64) -> Bool { abs(workDay(env) - isGunu(timeMs)) <= 1 }
 public func hasWork(_ env: Bytes, bits: Int = powBits) -> Bool {
     env.count > 8 && zeroBits(sha256(env.sub(0, env.count - 8), env.sub(env.count - 8, env.count))) >= bits
 }

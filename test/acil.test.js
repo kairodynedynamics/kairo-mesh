@@ -1,8 +1,9 @@
 // Emergency mail: a phone without signal reaches the authority through strangers and any phone that has internet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createIdentity, createSigner, seal, addWork } from '../src/crypto.js';
-import { createAuthority, gatewayServer, httpUplink, httpDownlink } from '../src/kurum.js';
+import { createIdentity, createSigner, seal, addWork, workFresh } from '../src/crypto.js';
+import { createNode } from '../src/node.js';
+import { duyuruKimligi, duyuruGeriMetni, createAuthority, gatewayServer, httpUplink, httpDownlink, sonKonum } from '../src/kurum.js';
 import { world } from './world.js';
 
 const meet = async (w, pairs, rounds = 4) => {
@@ -12,10 +13,10 @@ const meet = async (w, pairs, rounds = 4) => {
 };
 const settle = () => new Promise((res) => setTimeout(res, 20)); // let uploads (promises) finish
 
-function setup(names) {
+function setup(names, ek = {}) {
   let w;
   const kurum = createAuthority({ identity: createIdentity(), now: () => w.clock.t });
-  w = world(names, 0, 1, { authority: kurum.pub, uplink: async (env) => kurum.receive(env) });
+  w = world(names, 0, 1, { authority: kurum.pub, uplink: async (env) => kurum.receive(env), ...ek });
   return { w, kurum };
 }
 
@@ -111,28 +112,23 @@ test('acil: end to end over HTTP, as a phone with internet would upload it', asy
   }
 });
 
-test('acil: the operator door asks for the dashboard key; a wrong or missing key never shows calls', async () => {
-  const server = gatewayServer(createAuthority({ identity: createIdentity() }), { token: 'gizli-anahtar' }).listen(0);
-  await new Promise((res) => server.once('listening', res));
-  const kok = `http://127.0.0.1:${server.address().port}`;
-  try {
-    const giris = await fetch(kok + '/');
-    assert.equal(giris.status, 200);
-    assert.match(await giris.text(), /action="\/operator\/pano"/);
-    assert.equal((await fetch(kok + "/operator/pano?t=gizli-anahtar")).status, 200, "also under the site path");
-    const yanlis = await fetch(kok + '/pano?t=yanlis');
-    assert.equal(yanlis.status, 401);
-    const y = await yanlis.text();
-    assert.match(y, /Anahtar yanlış/);
-    assert.doesNotMatch(y, /kurum panosu<\/title>/);
-    assert.doesNotMatch(await (await fetch(kok + '/pano')).text(), /Anahtar yanlış/, 'no key yet is not a wrong key');
-    assert.match(await (await fetch(kok + '/pano?t=gizli-anahtar')).text(), /kurum panosu<\/title>/);
-  } finally {
-    server.close();
+test('acil: calls are listed only with the dispatcher token, and a server without one lists nothing', async () => {
+  for (const token of ['gizli-anahtar', null]) {
+    const server = gatewayServer(createAuthority({ identity: createIdentity() }), { token }).listen(0);
+    await new Promise((res) => server.once('listening', res));
+    const url = `http://127.0.0.1:${server.address().port}/v1/acil`;
+    const iste = async (anahtar) => (await fetch(url, { headers: anahtar === undefined ? {} : { authorization: `Bearer ${anahtar}` } })).status;
+    try {
+      assert.equal(await iste(), 401);
+      assert.equal(await iste(''), 401);
+      assert.equal(await iste('yanlis'), 401);
+      assert.equal((await fetch(`${url}?t=gizli-anahtar`)).status, 401, 'a key in the address is never accepted');
+      assert.equal(await iste('gizli-anahtar'), token ? 200 : 401);
+    } finally { server.close(); }
   }
 });
 
-test('acil: a malformed report cannot crash the dashboard, nor after a restart, nor jump the queue', async () => {
+test('acil: a malformed report cannot crash the server, nor after a restart, nor jump the queue', async () => {
   const { mkdtempSync } = await import('node:fs');
   const { join } = await import('node:path');
   const { tmpdir } = await import('node:os');
@@ -143,15 +139,7 @@ test('acil: a malformed report cannot crash the dashboard, nor after a restart, 
   assert.ok(a.receive(zarf({ ...RAPOR, aciliyet: 1 }, 1)));
   // the review's proof of concept: "ozel" as a string crashed /pano; a negative urgency sorted first
   assert.ok(a.receive(zarf({ tur: 'enkaz', aciliyet: -1, ozel: 'x', kisi: 'çok', metin: 7, konum: { enlem: 999, boylam: 'a' } }, 2)));
-  const bak = async (kurum) => {
-    const server = gatewayServer(kurum, { token: 't' }).listen(0);
-    await new Promise((res) => server.once('listening', res));
-    try {
-      const r = await fetch(`http://127.0.0.1:${server.address().port}/pano?t=t`);
-      assert.equal(r.status, 200);
-      return await r.text();
-    } finally { server.close(); }
-  };
+  const bak = async (kurum) => assert.equal(JSON.parse(JSON.stringify(kurum.reports)).length, 2);
   await bak(a);
   const b = createAuthority({ identity: id, log }); // reloaded from the log, as after a restart
   await bak(b);
@@ -207,17 +195,9 @@ test('acil: a correction withdraws only the call just before it; the dispatcher 
   assert.equal(r.okuma.model, 'kodlayici');
   assert.equal(r.okuma.mahalle, 'Yavuztürk');
   assert.equal(r.okuma.fazla, undefined);
-  const html = await (async () => {
-    const server = gatewayServer(a, { token: 't' }).listen(0);
-    await new Promise((ok) => server.once('listening', ok));
-    try { return await (await fetch(`http://127.0.0.1:${server.address().port}/pano?t=t`)).text(); } finally { server.close(); }
-  })();
-  assert.match(html, /Telefonun yazıdan anladığı:<\/b> Enkaz altında · aciliyet 1 · adres: İstanbul \/ Yavuztürk/);
-  assert.match(html, /Kişinin seçtiği:<\/b> Enkaz altında · 2 kişi · çocuk, yaşlı/);
-  assert.doesNotMatch(html, /<script>/);
 });
 
-test('acil: the dashboard shows the sending device, its call count, a later location fix, and one device on its own', async () => {
+test('acil: the sending device is kept, and a later location fix belongs to its call', async () => {
   const id = createIdentity();
   const a = createAuthority({ identity: id });
   const ben = createIdentity(), baska = createIdentity();
@@ -228,21 +208,8 @@ test('acil: the dashboard shows the sending device, its call count, a later loca
   gonder(baska, { v: 1, tur: 'yangin', aciliyet: 1, ozel: [], konum: { enlem: 37, boylam: 35 } }, 100);
   const enkaz = a.reports.find((e) => e.report.tur === 'enkaz');
   assert.ok(!enkaz.sinyaller.some((s) => s.kod === 'konum-yok'), 'the later fix counts as a location');
-  const server = gatewayServer(a, { token: 't' }).listen(0);
-  await new Promise((ok) => server.once('listening', ok));
-  const pano = async (q = '') => (await fetch(`http://127.0.0.1:${server.address().port}/pano?t=t${q}`)).text();
-  try {
-    const hepsi = await pano();
-    assert.match(hepsi, /Gelen yardım çağrıları \(2\)/, 'the location follow-up is not a call of its own');
-    assert.match(hepsi, /Güncel konum/);
-    assert.match(hepsi, /Samsung SM-A546E · Android 14 · KairoMesh 0\.5\.0/);
-    assert.match(hepsi, /Pil %12/);
-    const tek = await pano(`&cihaz=${ben.pub.toString('hex').slice(0, 8)}`);
-    assert.match(tek, /Cihaz [0-9a-f]{8}: 1 kayıt/);
-    assert.doesNotMatch(tek, /Yangın/);
-  } finally {
-    server.close();
-  }
+  assert.deepEqual(enkaz.report.cihaz, cihaz);
+  assert.equal(sonKonum(enkaz, a.reports).report.konum.enlem, 36.2);
 });
 
 test('acil: text the phone read as no call for help is flagged and sinks within its level, but stays listed', () => {
@@ -448,8 +415,8 @@ test('acil: a dashboard of 10,000 calls is built in well under a second', async 
   assert.ok(liste.some((e) => e.sinyaller.some((s) => s.kod === 'cok-cagri')), 'the signs are still worked out');
 });
 
-test('acil: a relay node accepts at most kaynakSiniri emergencies per sender per hour (default 3)', async () => {
-  const { w, kurum } = setup(['ayse', 'kurye']);
+test('acil: a relay node accepts at most `kaynakSiniri` emergencies per sender per hour, when the simulation sets it', async () => {
+  const { w } = setup(['ayse', 'kurye'], { ayar: { kaynakSiniri: 3 } });
   for (let i = 0; i < 5; i++) w.nodes.ayse.sendEmergency({ ...RAPOR, metin: `çağrı ${i}` });
   await meet(w, [['ayse', 'kurye']], 60);
   assert.equal(w.nodes.kurye.carrying, 3, 'only 3 of 5 accepted from the same sender');
@@ -457,4 +424,64 @@ test('acil: a relay node accepts at most kaynakSiniri emergencies per sender per
   w.clock.t += 3_600_001;
   await meet(w, [['ayse', 'kurye']], 60);
   assert.ok(w.nodes.kurye.carrying >= 4, 'after an hour the sender can send again');
+});
+
+test('acil: without a limit (as on the phones) a courier takes every call another courier holds', async () => {
+  const { w } = setup(['ayse', 'kurye']);
+  for (let i = 0; i < 5; i++) w.nodes.ayse.sendEmergency({ ...RAPOR, metin: `çağrı ${i}` });
+  await meet(w, [['ayse', 'kurye']], 60);
+  assert.equal(w.nodes.kurye.carrying, 5);
+});
+
+test('acil: work done for another day is not carried, and the authority marks it', async () => {
+  const { w } = setup(['ayse', 'kurye']);
+  const kurum = createAuthority({ identity: createIdentity() });
+  const s = createIdentity(), GUN = 86400000;
+  const zarf = (isZamani, n) => addWork(seal(s, kurum.pub, Buffer.concat([Buffer.alloc(16, n), sentNow(), Buffer.from(JSON.stringify(RAPOR))])), undefined, isZamani);
+  const bugun = zarf(Date.now(), 1), eski = zarf(Date.now() - 40 * GUN, 2);
+  assert.ok(workFresh(bugun, Date.now()) && workFresh(bugun, Date.now() + GUN) && !workFresh(eski, Date.now()));
+  assert.ok(kurum.receive(bugun) && kurum.receive(eski), 'neither is refused: a real call must never be');
+  const isaretli = kurum.reports.filter((e) => e.sinyaller.some((x) => x.kod === 'hazir-zarf'));
+  assert.equal(isaretli.length, 1);
+  w.clock.t += 5 * GUN; // couriers judge by their own clock
+  w.nodes.ayse.sendEmergency(RAPOR);
+  await meet(w, [['ayse', 'kurye']]);
+  assert.equal(w.nodes.kurye.carrying, 1, 'made and carried on the same day');
+});
+
+test('acil: the same input and day give the same work on every platform (AcilTest.kt, AcilTests.swift)', () => {
+  const env = addWork(Buffer.from(Array.from({ length: 300 }, (_, i) => i & 255)), undefined, 20000 * 86400000);
+  assert.equal(env.subarray(-8).toString('hex'), '00004e2000008725');
+});
+
+test('acil: the apps send no urgency; such a call gets the one of its type and is not marked as a modified app', () => {
+  const id = createIdentity(), a = createAuthority({ identity: id });
+  const gonder = (r, n) => a.receive(addWork(seal(createIdentity(), id.pub, Buffer.concat([Buffer.alloc(16, n), sentNow(), Buffer.from(JSON.stringify(r))]))));
+  const konum = { enlem: 36.2, boylam: 36.16 };
+  gonder({ v: 1, tur: 'enkaz', ozel: [], konum }, 1);
+  gonder({ v: 1, tur: 'saglik', ozel: ['bebek'], konum }, 2);
+  gonder({ v: 1, tur: 'gida_su', ozel: [], konum }, 3);
+  gonder({ v: 1, tur: 'guvende', aciliyet: 1, ozel: [], konum }, 4);
+  assert.deepEqual(Object.fromEntries(a.reports.map((e) => [e.report.tur, e.report.aciliyet])), { enkaz: 1, saglik: 1, gida_su: 3, guvende: 1 });
+  assert.deepEqual(a.reports.filter((e) => e.sinyaller.length).map((e) => e.report.tur), ['guvende']);
+});
+
+test('duyuru: a withdrawn announcement goes from every phone and is not taken back from one that still carries it', () => {
+  const signer = createSigner();
+  let t = Date.now();
+  const kurum = createAuthority({ identity: createIdentity(), signer, now: () => t });
+  const telefon = () => createNode({ identity: createIdentity(), send: () => {}, now: () => t, authority: kurum.pub, authoritySign: signer.pub });
+  const yanlis = kurum.announce('Toplanma alanı: X Parkı'), dogru = kurum.announce('Su: meydanda');
+  const a = telefon(), yeni = telefon();
+  for (const f of [yanlis, dogru]) a.receive(f);
+  assert.equal(a.duyurular.length, 2);
+  t += 1000;
+  const geri = kurum.announce(duyuruGeriMetni(duyuruKimligi(yanlis)), 13 * 3600000);
+  a.receive(geri); a.receive(yanlis);
+  assert.deepEqual(a.duyurular.map((d) => d.text), ['Su: meydanda']);
+  yeni.receive(geri); yeni.receive(yanlis); // a phone that hears of the withdrawal first
+  assert.equal(yeni.duyurular.length, 0);
+  const sahte = createAuthority({ identity: createIdentity(), signer: createSigner(), now: () => t });
+  a.receive(sahte.announce(duyuruGeriMetni(duyuruKimligi(dogru))));
+  assert.equal(a.duyurular.length, 1, 'nobody else can withdraw');
 });

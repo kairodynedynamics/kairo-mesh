@@ -40,3 +40,10 @@ site/_onizleme/
 .DS_Store
 Thumbs.db
 site/merkez-adres.txt
+
+# commercial or research only: never in this public repository (PAYLASIM.md)
+/triyaj/
+/android/ornek/
+/ios/App/Ornek/
+/docs/13-kit-ve-cim.md
+/docs/14-sdk.md

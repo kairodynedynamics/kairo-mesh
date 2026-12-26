@@ -1,0 +1,32 @@
+{
+ "not": "Kit kodu doğrulama örnekleri (YALNIZ TEST; node test/kit-kodu-ornek-uret.mjs). Kotlin aynılarını kabul ve reddetmeli.",
+ "imzaAcik": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
+ "gecerli": {
+  "KAIROKIT2;0123456789ab;Kahramanmaraş Stadyum ÇİM-1 kiti;http://192.168.50.10:8090;maras-1;4102444800000;w5tTjVGatgj9QelY5qZniLi7ItPL+OSzgfEDj1GK+6Z2pfpbhB9ZaTdX6CP+nnud7bPHCCzLMu2Eh/veA0adDQ==": {
+   "id": "0123456789ab",
+   "ad": "Kahramanmaraş Stadyum ÇİM-1 kiti",
+   "adres": "http://192.168.50.10:8090",
+   "cim": "maras-1",
+   "bitis": 4102444800000
+  },
+  "KAIROKIT2;fedcba987654;Gezici araç 3;;hatay-2;4102444800000;5dc+N/V2kWmfr8xYRteQo0U4q8N3UlOeOYAxmDs+cajVya5QnaFNZFwuGrw+fn3nzUk06vpAXvkeH3Km0mmRBQ==": {
+   "id": "fedcba987654",
+   "ad": "Gezici araç 3",
+   "adres": "",
+   "cim": "hatay-2",
+   "bitis": 4102444800000
+  }
+ },
+ "gecersiz": {
+  "sahteAdres": "KAIROKIT2;0123456789ab;Kahramanmaraş Stadyum ÇİM-1 kiti;http://10.0.0.66:8090;maras-1;4102444800000;w5tTjVGatgj9QelY5qZniLi7ItPL+OSzgfEDj1GK+6Z2pfpbhB9ZaTdX6CP+nnud7bPHCCzLMu2Eh/veA0adDQ==",
+  "sahteAd": "KAIROKIT2;0123456789ab;Kahramanmaraş Stadyum ÇİM-2 kiti;http://192.168.50.10:8090;maras-1;4102444800000;w5tTjVGatgj9QelY5qZniLi7ItPL+OSzgfEDj1GK+6Z2pfpbhB9ZaTdX6CP+nnud7bPHCCzLMu2Eh/veA0adDQ==",
+  "sahteKimlik": "KAIROKIT2;0123456789ac;Kahramanmaraş Stadyum ÇİM-1 kiti;http://192.168.50.10:8090;maras-1;4102444800000;w5tTjVGatgj9QelY5qZniLi7ItPL+OSzgfEDj1GK+6Z2pfpbhB9ZaTdX6CP+nnud7bPHCCzLMu2Eh/veA0adDQ==",
+  "sahteCim": "KAIROKIT2;0123456789ab;Kahramanmaraş Stadyum ÇİM-1 kiti;http://192.168.50.10:8090;maras-2;4102444800000;w5tTjVGatgj9QelY5qZniLi7ItPL+OSzgfEDj1GK+6Z2pfpbhB9ZaTdX6CP+nnud7bPHCCzLMu2Eh/veA0adDQ==",
+  "uzatilmis": "KAIROKIT2;fedcba987654;Gezici araç 3;;hatay-2;4102531200000;5dc+N/V2kWmfr8xYRteQo0U4q8N3UlOeOYAxmDs+cajVya5QnaFNZFwuGrw+fn3nzUk06vpAXvkeH3Km0mmRBQ==",
+  "suresiDolmus": "KAIROKIT2;0123456789ab;Kahramanmaraş Stadyum ÇİM-1 kiti;http://192.168.50.10:8090;maras-1;1000000000000;lq8Yv6M8a2ae0vfbytQMKTXlJcf6lohecm0Ruc1dBc4t+gQbDRSILGT3xXaiy/vH6AK6rosADEPU3brPe9aLBA==",
+  "eksik": "KAIROKIT2;0123456789ab;Kahramanmaraş Stadyum ÇİM-1 kiti;http://192.168.50.10:8090;maras-1;4102444800000",
+  "baskaImza": "KAIROKIT2;0123456789ab;Kahramanmaraş Stadyum ÇİM-1 kiti;http://192.168.50.10:8090;maras-1;4102444800000;gPEHP05TSaUTxV1B9lbSJKFPCzciippheOnvu+CkC6JHumKYOGoQUY6Lyp7n9IhHlyxqI2gfyL/+oY7oYZ13Dw==",
+  "eskiBicim": "KAIROKIT1;Kahramanmaraş Stadyum ÇİM-1;http://192.168.50.10:8090;o+ZjIJyhqoxkKPJRgqfNC8sVlC2fOhCnX1NfLwFUcrKsklwYFD+W2vXYD80Q0qMM4/4bjTDrbNFotppEBGuGAw==",
+  "bos": ""
+ }
+}

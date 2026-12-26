@@ -13,7 +13,7 @@ sequenceDiagram
     participant K as Herhangi bir telefon (şebeke yok)
     participant G as İnterneti olan telefon
     participant S as Kurum sunucusu (afet birimi / ortak)
-    Note over A: Mesajı yazar. Cihazdaki Kairo modeli türü, aciliyeti,<br/>kişi sayısını, adresi çıkarır. GPS konumu eklenir.<br/>Zarf kurumun anahtarına mühürlenir.
+    Note over A: Mesajı yazar. Durumu ve kişi sayısını dokunarak ekler. GPS konumu eklenir.<br/>Zarf kurumun anahtarına mühürlenir.
     A->>K: Bluetooth: acil zarf (önce duyurulur, 8 kopya)
     Note over K: Okuyamaz. Sahibi hiçbir şey yapmaz.<br/>Telefon şebeke bulana kadar taşır.
     K->>G: Bluetooth: zarf
@@ -23,7 +23,7 @@ sequenceDiagram
     K-->>A: "Kurum mesajınızı aldı" + taşıyıcılar kopyayı siler
 ```
 
-1. **Yazma ve triyaj (cihazda).** Kullanıcı serbest metin yazar. Cihazdaki model mesajı yapılandırılmış kayda çevirir (tür, aciliyet 1–4, kişi sayısı, il/ilçe/mahalle/sokak/bina, özel durumlar, telefon). Kayıt, ham metin ve konum birlikte gönderilir. Model hata yapsa da ham metin kuruma ulaşır.
+1. **Çağrı.** Kullanıcı durumunu tek dokunuşla seçer ya da yazar; kişi sayısı ve yanındakiler isteğe bağlıdır. Yazdığı metin kuruma olduğu gibi gider ve orada görevli okur. Durum seçilmediyse çağrı "başka afet acili" türüyle gider.
 2. **Konum.** GPS şebeke gerektirmez; enlem, boylam, doğruluk (metre) ve ölçüm zamanı eklenir. Kapalı alanda GPS zayıfsa son bilinen konum ve kullanıcının yazdığı adres birlikte gider.
 3. **Mühür.** Zarf, uygulamaya gömülü **kurum açık anahtarına** standart Noise X ile mühürlenir. Taşıyan telefonlar ve ağ geçitleri içeriği, konumu ve göndereni göremez. Kurum, gönderenin kalıcı anahtarını görür (sahte rapor durumunda iz).
 4. **Taşıma.** Acil zarf her telefon tarafından taşınır; tanıdık olmak gerekmez. Duyurularda ve iletim bütçesinde öncelik acil zarfındır. Taşıyıcı puanı "bu telefon ne sıklıkla internete erişiyor" ölçüsüdür: zarf, şebekeye çıkma olasılığı yüksek telefonlara yönelir.
@@ -57,7 +57,7 @@ Konum ve sağlık bilgisi özel nitelikli veri sayılabilir. Bu veriyi yalnız k
 
 ## SMS yedeği (yapılacak)
 
-Deprem sonrasında veri bağlantısı çökerken SMS çoğu zaman geçer. İnterneti olmayan ama SMS çekebilen bir telefon, sıkıştırılmış kaydı (`triyaj/uret.py::sikistir`, ortalama ~60 bayt) mühürleyip birleştirilmiş SMS ile kurumun numarasına gönderebilir. Noise X ek yükü 96 bayt olduğundan bir kayıt 2 SMS'e sığar.
+Deprem sonrasında veri bağlantısı çökerken SMS çoğu zaman geçer. İnterneti olmayan ama SMS çekebilen bir telefon, sıkıştırılmış kaydı mühürleyip birleştirilmiş SMS ile kurumun numarasına gönderebilir. Noise X ek yükü 96 bayttır; kısa bir kaydın kaç SMS tuttuğu ölçülmedi.
 
 ## Kurumdan halka
 
@@ -69,4 +69,11 @@ Kurum, ayrı bir Ed25519 imza anahtarıyla imzalı duyurular yayımlar (toplanma
 - `src/kurum.js`: kurum tarafı (`createAuthority`: iş kanıtı denetimi, tekrar eden zarfı bir kez kaydetme, JSON satırlarına kalıcı kayıt, imzalı duyuru üretme), HTTP ucu (`gatewayServer`: `POST /v1/acil`, `GET /v1/duyuru`; anahtarla korunan `GET /pano`, `GET /v1/acil`, `POST /v1/duyuru`), telefon tarafı (`httpUplink`, `httpDownlink`).
 - `test/acil.test.js` (8 senaryo), `AcilTest.kt` ve `AcilTests.swift` (4'er): menzildeki ağ geçidi, şebekesiz taşıyıcının sonradan yüklemesi, öncelik, tekrar ve sahte zarf, iş kanıtı olmayan zarfın reddi, imzalı duyurunun yayılması ve sahte/eski duyurunun reddi, sunucu yeniden başlatma, HTTP üzerinden uçtan uca. Platformlar arası: JS kurumu Kotlin ve Swift'in acil zarfını açar; Kotlin ve Swift, JS'nin imzaladığı duyuruyu doğrular.
 
-Henüz yok: uygulama arayüzünde acil çağrı ekranı ve duyuru listesi (çekirdek hazır), sunucuda TLS (ters vekil sunucunun işi), harita destekli pano, SMS yedeği.
+Henüz yok: SMS yedeği. Kurumun panelli Merkez sunucusu (harita, hesaplar, ÇİM) bu depoda yer almaz (docs/07).
+
+## Duyuruyu geri çekme
+
+Kurum yanlış ya da artık güvenli olmayan bir duyuruyu geri çekebilir: imzalı `#geri1;<duyuru kimliği>` makine duyurusu yayar
+(`duyuruGeriMetni`). Telefon o duyuruyu siler ve hâlâ taşıyan bir telefondan geri almaz. Geri çekme duyurunun kendisinden bir saat
+uzun yaşar. İnternetsiz telefonlara duyuru gibi elden ele ulaşır; o ana kadar eski duyuru görünür. Geçerli duyurular uygulama
+kapansa da ekranda kalır, süresi dolan kendiliğinden kalkar.

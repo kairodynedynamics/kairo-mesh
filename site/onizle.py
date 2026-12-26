@@ -30,7 +30,6 @@ DURUMLAR = [
     ("06-iletilir", "kairomesh.html", "#yolculuk", 3.25),
     ("06b-uygulama", "kairomesh.html", "#uygulama", -0.02),
     ("07-olcum", "kairomesh.html", "#olcum", -0.02),
-    ("08-triyaj", "kairomesh.html", "#triyaj", -0.05),
     ("09-guvenlik", "kairomesh.html", ".bento", -0.3),
     ("10-dogrulama", "dogrulama.html", None, 0),
     ("11-simulasyon", "simulasyon.html", None, 0),
@@ -39,6 +38,7 @@ DURUMLAR = [
     ("14-basin", "basin.html", None, 0),
     ("15-basin-gorseller", "basin.html", "#gorseller", -0.05),
     ("16-basin-iletisim", "basin.html", "#iletisim", -0.05),
+    ("17-basin-tatbikat", "basin.html", "#tatbikat", -0.05),
 ]
 
 

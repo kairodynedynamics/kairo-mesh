@@ -1,33 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- the mesh's own permissions, service and boot receiver come from the library (kairomesh/src/main/AndroidManifest.xml) -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"
-        tools:targetApi="s" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <!-- for the few minutes after a call while the phone looks for a better GPS fix, with the screen locked -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <!-- lets the connected-device service start before "Nearby devices" is granted, so a phone with internet
-         sends its own call anyway (a normal permission, granted at install) -->
-    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
-    <!-- a few seconds awake when the Doze alarm fires (MeshService.uyandir) -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- emergency relay: upload calls and fetch announcements when this phone has internet -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- the caller's own GPS position goes into their emergency call; GPS works without a network -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- after a reboot the mesh starts again without the user opening the app -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- hides other apps' windows drawn over the emergency screen (a normal permission, granted at install) -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/veri_aktarimi"
         android:usesCleartextTraffic="${cleartext}"
         android:label="KairoMesh"
         android:icon="@mipmap/ic_launcher"
@@ -45,16 +26,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <service
-            android:name=".MeshService"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice|location" />
-        <receiver
-            android:name=".BootAlici"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
+        <!-- the authority this build's calls go to, and the extra root debug and demo builds trust (build.gradle.kts) -->
+        <meta-data android:name="com.kairodyne.mesh.KURUM" android:value="${kurum}" />
+        <meta-data android:name="com.kairodyne.mesh.EK_KOK" android:value="${ekKok}" />
     </application>
 </manifest>

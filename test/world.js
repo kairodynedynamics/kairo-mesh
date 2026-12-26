@@ -10,12 +10,13 @@ export function world(names, loss = 0, seed = 1, opts = {}) {
   const online = new Set(), delivered = Object.fromEntries(names.map((n) => [n, []]));
   for (const n of names)
     nodes[n] = createNode({
-      identity: ids[n], now: () => clock.t,
+      identity: ids[n], now: () => clock.t, ayar: opts.ayar,
       authority: opts.authority ?? null, uplink: opts.uplink ?? null, online: () => online.has(n),
       onEmergencyDelivered: (id) => delivered[n].push(id),
       authoritySign: opts.authoritySign ?? null, downlink: opts.downlink ?? null,
+      cevapHatti: opts.cevapHatti ?? null, onKurum: (c) => opts.onKurum?.(n, c),
       onAnnouncement: (d) => opts.onAnnouncement?.(n, d),
-      contacts: new Map(names.filter((m) => m !== n).map((m) => [m, ids[m].pub])),
+      contacts: new Map(opts.yabanci ? [] : names.filter((m) => m !== n).map((m) => [m, ids[m].pub])), // yabanci: nobody knows anybody
       onMessage: (from, text) => inbox[n].push([from, text]),
       send: (f) => { for (const m of names) if (links.has(n + m) && r() >= loss) queueMicrotask(() => nodes[m].receive(f)); },
     });

@@ -1,83 +1,132 @@
-import AVFoundation
+import KairoMeshKit
 import SwiftUI
 import UIKit
+import UserNotifications
 
+// This app uses the library exactly as any host app would: only its public API.
 @main
 struct KairoMeshApp: App {
-    @StateObject private var mesh = Mesh()
-    var body: some Scene { WindowGroup { ContentView().environmentObject(mesh) } }
+    @UIApplicationDelegateAdaptor(Temsilci.self) private var temsilci
+    var body: some Scene { WindowGroup { ContentView() } }
 }
 
-/// KairoMesh's one screen, the same as Android's (docs/08-acil-ekran.md): four large life-threatening situations,
-/// the selection written out with an undo, typing alone enough, a summary of exactly what will be sent, a 5-second
-/// countdown with a large CANCEL, a correction for a call sent by mistake, a sound signal for rescuers.
-/// Inset-grouped white cards on a grey ground, numbered steps, one accent: red.
+final class Temsilci: NSObject, UIApplicationDelegate {
+    func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        let mesh = KairoMesh.ortak
+        // ranges and deliveries for the field test (docs/12); the public build is built without an extra root and logs nothing
+        if !((Bundle.main.object(forInfoDictionaryKey: "KairoMeshEkKok") as? String) ?? "").isEmpty {
+            mesh.gunluk = { satir in
+                NSLog("KairoMesh %@", satir)
+                #if DEBUG
+                Gunluk.ortak.satirlar.append(satir)
+                #endif
+            }
+        }
+        #if DEBUG
+        // UI tests: a build without an authority, or one at an address that does not exist, so a simulator with internet
+        // never puts test calls on the live operator demo's dashboard
+        let argumanlar = ProcessInfo.processInfo.arguments
+        if argumanlar.contains("-demoKurumYok") { mesh.denemeKurumu = "" }
+        if argumanlar.contains("-testKurumu") { mesh.denemeKurumu = "rgExj/KgKZhYcPxK/NqXSk3/nmndBd5JIsybQuPvEXg=;9sbrD4AbOZNuhvB+CDzzHS+lxvMaqOmg5eulfRvSH7k=;https://kurum.example;Test Kurumu (yalnız test);epNYkhZFP0A8TRWKthNdQg0KDvNv8fwfdUA2DI5r/v6Uz+3wXYe2jrn/WFPJ8+9MpXv1/zJNzndXsG1N5tPXBA==" } // test/kurum-kodu-ornek.json
+        #endif
+        mesh.baslat()
+        return true
+    }
+}
+
+#if DEBUG
+/// The technical log, read by the UI tests.
+final class Gunluk: ObservableObject {
+    static let ortak = Gunluk()
+    @Published var satirlar: [String] = []
+}
+private struct GunlukYazisi: View {
+    @ObservedObject private var gunluk = Gunluk.ortak
+    var body: some View {
+        Text(gunluk.satirlar.joined(separator: "\n")).font(.caption2.monospaced()).foregroundColor(Tema.ikincil)
+            .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("log")
+    }
+}
+#endif
+
+/// The same two pages as Android's MainActivity (docs/08-acil-ekran.md). The form: what happened, then how many and who.
+/// The call: which of four steps it has reached. One main button at the bottom that never scrolls away, one card for
+/// the most important thing wrong. Everything is drawn from KairoMesh's `Durum`, so a restart shows the same screen.
 struct ContentView: View {
-    @EnvironmentObject private var mesh: Mesh
+    @ObservedObject private var mesh = KairoMesh.ortak
     @State private var tur: String?
     @State private var kisi: Int?
     @State private var ozel = Set<String>()
     @State private var metin = ""
     @State private var geriSayim: Int?
-    @State private var sinyal = false
+    /// The caller is writing another call while one is on its way.
+    @State private var formAcik = false
+    @State private var hataYazisi: String?
+    @State private var bilgi: String?
     @State private var arkaPlan: Date?
     @FocusState private var yaziyor: Bool
     @Environment(\.scenePhase) private var faz
     @Environment(\.accessibilityReduceMotion) private var azHareket
     private let sayac = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
+    private var d: Durum { mesh.durum }
     private var yay: Animation? { azHareket ? nil : .spring(response: 0.32, dampingFraction: 0.72) }
+    private var cagri: SonCagri? { d.cagri.flatMap { $0.gecerli() ? $0 : nil } }
+    private var cagriSayfasi: Bool { d.hazirlaniyor || (cagri != nil && !formAcik) }
+    private var yazili: Bool { !metin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         ZStack {
             LinearGradient(colors: [Tema.zeminUst, Tema.zeminAlt], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    baslik
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Afet yardım çağrısı").font(.system(size: 26, weight: .bold)).foregroundColor(Tema.metin)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Doğal afette şebeke çöktüğünde kullanın; günlük acil durumlarda 112'yi arayın. Durumunuzu seçin ya da yazın, sonra gönderin.")
-                            .font(.callout).foregroundColor(Tema.ikincil)
-                    }.padding(.top, 14)
-                    neOldu
-                    kacKisi
-                    yazKart
-                    gonderKart
-                    Button { sinyalDegistir() } label: {
-                        Text(sinyal ? "■ Sesli sinyali durdur" : "♪ Sesli sinyal · kurtarıcılar sizi duysun")
-                            .kalinDugme(Tema.kart, Tema.metin, boy: 60)
-                    }.buttonStyle(BasincStil()).accessibilityIdentifier("sinyal").padding(.top, 4)
-                    Button {
-                        tur = "guvende"; gonderBas() // one tap: "I am safe" never sends anything urgent
-                    } label: {
-                        Text("✓ Güvendeyim · kuruma bildir").kalinDugme(Tema.yesilZemin, Tema.yesil, boy: 60)
-                    }.buttonStyle(BasincStil())
-                    kart {
-                        Text("Kurum duyuruları").font(.system(size: 19, weight: .semibold)).foregroundColor(Tema.metin)
-                            .accessibilityAddTraits(.isHeader)
-                        if mesh.duyurular.isEmpty { Text("Henüz duyuru yok.").foregroundColor(Tema.ikincil) }
-                        ForEach(mesh.duyurular, id: \.self) { Text($0).foregroundColor(Tema.metin) }
+            ScrollViewReader { kaydir in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        baslik.id("ust")
+                        uyari
+                        if cagriSayfasi { cagriGorunumu(d.hazirlaniyor ? nil : cagri) } else { form }
+                        yanDugmeler
+                        if !d.duyurular.isEmpty {
+                            kart {
+                                Text("Kurum duyuruları").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                                ForEach(d.duyurular, id: \.self) { n in
+                                    Text(n.metin).font(.body)
+                                    Text(tarih(n.zaman)).font(.subheadline).foregroundColor(Tema.ikincil)
+                                }
+                            }
+                        }
+                        if let k = d.kurum {
+                            Text("Çağrılar şu kuruma gider: \(k)").font(.footnote).foregroundColor(Tema.ikincil)
+                                .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.vertical, 10)
+                        }
+                        #if DEBUG
+                        GunlukYazisi()
+                        #endif
                     }
-                    #if DEBUG
-                    // the technical log, for development and UI tests only
-                    Text(mesh.log.joined(separator: "\n")).font(.caption2.monospaced()).foregroundColor(Tema.ikincil)
-                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("log")
-                    #endif
+                    .foregroundColor(Tema.metin).padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
                 }
-                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 40)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: cagriSayfasi) { _ in kaydir.scrollTo("ust", anchor: .top) }
+                .onChange(of: hataYazisi) { y in if y != nil { kaydir.scrollTo("ust", anchor: .top) } }
             }
-            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) { altCubuk }
             if let kalan = geriSayim { geriSayimKatmani(kalan).transition(.opacity) }
         }
         .animation(azHareket ? nil : .easeOut(duration: 0.18), value: geriSayim == nil)
         .preferredColorScheme(.light)
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true; mesh.konumIste() } // the screen must not go dark under rubble
+        .alert(bilgi ?? "", isPresented: Binding(get: { bilgi != nil }, set: { if !$0 { bilgi = nil } })) { Button("Tamam", role: .cancel) {} }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true // the screen must not go dark under rubble
+            mesh.olay = olay
+        }
         // back after a while: nothing left selected from before (a short switch keeps a half-written call).
         // The one-argument form: the app supports iOS 16.
         .onChange(of: faz) { yeni in
             if yeni == .background { arkaPlan = Date() }
-            if yeni == .active, let a = arkaPlan, Date().timeIntervalSince(a) > 120, geriSayim == nil { formuTemizle() }
+            if yeni == .active {
+                UIApplication.shared.isIdleTimerDisabled = true
+                if cagriSayfasi { ekranKapanabilir() }
+                if let a = arkaPlan, Date().timeIntervalSince(a) > 120, geriSayim == nil { formuTemizle() }
+            }
         }
         .onReceive(sayac) { _ in
             guard let k = geriSayim else { return }
@@ -88,184 +137,267 @@ struct ContentView: View {
         }
     }
 
-    // MARK: parts
+    private func olay(_ o: Olay, _ yazi: String) {
+        switch o {
+        case .cagriGonderildi:
+            formAcik = false; formuTemizle(); ekranKapanabilir()
+            // the authority's answer may come with the screen locked
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        case .cagriZatenYolda: formAcik = false; bilgi = yazi
+        case .hata: hataYazisi = yazi // on the card; the form is still filled in
+        case .konumIzniYok, .kurumAldi, .kurumYaniti: break // on the page already
+        }
+    }
+
+    /// Once the call has gone the battery matters more: two minutes later the screen may sleep again.
+    private func ekranKapanabilir() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { if cagriSayfasi { UIApplication.shared.isIdleTimerDisabled = false } }
+    }
+
+    // MARK: the top
 
     private var baslik: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                // the signal mark: a red dot in a tinted disc
-                Circle().fill(Tema.kirmiziZemin).frame(width: 30, height: 30)
-                    .overlay(Circle().fill(Tema.kirmizi).frame(width: 12, height: 12))
-                    .accessibilityHidden(true)
-                Text("KairoMesh").font(.system(size: 30, weight: .bold)).tracking(-0.3).foregroundColor(Tema.metin)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            Text(mesh.kurumVar ? "Çağrılar şu kuruma gider: \(mesh.kurumAd)" : "Bu sürümde çağrıların gideceği kurum tanımlı değil (kurumla sözleşme öncesi sürüm).")
-                .font(.subheadline).foregroundColor(Tema.ikincil)
-            // the network as a tinted capsule: the colour of the text is the colour of the pill
-            Text(agYazisi).font(.subheadline.weight(.semibold)).foregroundColor(agRengi)
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(agRengi.opacity(0.11)))
-                .padding(.top, 2)
+        // what the phone can reach now, as a tinted capsule
+        let (yazi, renk): (String, Color) = d.internet ? ("İnternet var", Tema.yesil) : !d.bluetoothAcik ? ("Bluetooth kapalı", Tema.kirmizi)
+            : d.yakin > 0 ? ("Yakında \(d.yakin) telefon", Tema.yesil) : ("Yakında telefon yok", Tema.amber)
+        return HStack {
+            Text("KairoMesh").font(.title2.weight(.bold)).fixedSize() // with large text the status wraps, never the name
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Text("● \(yazi)").font(.subheadline.weight(.semibold)).foregroundColor(renk)
+                .padding(.horizontal, 12).padding(.vertical, 7).background(Capsule().fill(renk.opacity(0.11)))
         }
     }
 
-    private var agRengi: Color {
-        mesh.bluetoothKapali && !mesh.internet ? Tema.kirmizi : mesh.internet || mesh.yakin > 0 ? Tema.yesil : Tema.amber
+    /// One card for the most important thing wrong, with the one tap that fixes it.
+    @ViewBuilder private var uyari: some View {
+        if d.kurum == nil { uyariKarti("Bu sürümde çağrıların gideceği kurum tanımlı değil: çağrı gönderilemez.") }
+        else if let h = hataYazisi { uyariKarti(h, "Tamam") { hataYazisi = nil } }
+        else if !d.bluetoothAcik { uyariKarti("Bluetooth kapalı ya da izni yok: internet yokken çağrınız başka telefonlara geçemez.", "Ayarları aç", ayarlar) }
+        else if d.konumIzni == false { uyariKarti("Konum izni kapalı: kurtarıcılar yerinizi bilemez.", "Ayarları aç", ayarlar) }
     }
 
-    private var agYazisi: String {
-        if mesh.internet { return "● İnternet var · çağrılar doğrudan kuruma gider" }
-        if mesh.bluetoothKapali { return "● Bluetooth kapalı ya da izin verilmemiş · Ayarlar'dan açın; yoksa çağrınız başka telefonlara ulaşamaz" }
-        if mesh.yakin > 0 { return "● İnternet yok · yakında çağrınızı taşıyabilecek \(mesh.yakin) telefon var" }
-        return "● İnternet yok · yakında KairoMesh'li telefon yok; biri yaklaşınca çağrınız gider"
-    }
-
-    // 1. what happened: four life-threatening situations, large
-    private var neOldu: some View {
-        kart {
-            adim(1, "Ne oldu?")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                ForEach(Cagri.hayati, id: \.self) { k in durumDugmesi(k) }
-            }
-            HStack {
-                Text(tur.map { "Seçili: \(Cagri.ad($0))" } ?? "Durum seçilmedi").font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(tur == nil ? Tema.ikincil : Tema.kirmizi).accessibilityIdentifier("secim")
-                Spacer()
-                if tur != nil {
-                    Button { secimDegistir(nil) } label: {
-                        Text("Kaldır").font(.headline).foregroundColor(Tema.kirmizi)
-                            .padding(.horizontal, 20).frame(minHeight: 44)
-                            .background(Capsule().fill(Tema.kirmiziZemin))
-                    }.buttonStyle(BasincStil()).accessibilityLabel("Seçimi kaldır")
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
-            }
+    private func uyariKarti(_ yazi: String, _ dugme: String? = nil, _ coz: @escaping () -> Void = {}) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(yazi).font(.body.weight(.semibold)).accessibilityIdentifier("uyari")
+            if let dugme { Button(action: coz) { Text(dugme).kalinDugme(Tema.kart, Tema.kirmizi) }.buttonStyle(BasincStil()) }
         }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Tema.kirmiziZemin))
     }
 
-    // 2. how many, 3. who is with you
-    private var kacKisi: some View {
+    private func ayarlar() { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+
+    // MARK: the form
+
+    @ViewBuilder private var form: some View {
+        if cagri != nil {
+            Button { formAcik = false } label: { Text("‹ Son çağrınıza dönün").kalinDugme(Tema.kart, Tema.metin) }.buttonStyle(BasincStil())
+        }
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Ne oldu?").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+            Text("Afette, şebeke yokken kullanın. Günlük acil durumda 112'yi arayın.").font(.callout).foregroundColor(Tema.ikincil)
+        }
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(Cagri.hayati + Cagri.ihtiyac, id: \.self) { k in durumDugmesi(k) }
+        }
+        TextField("Ya da yazın: Antakya Ürgenpaşa Mh., enkazdayız, 3 kişi", text: $metin, axis: .vertical)
+            .font(.body).lineLimit(2...5).padding(.horizontal, 16).padding(.vertical, 14)
+            .focused($yaziyor)
+            // focus draws a dark ring so the caller sees where the text goes
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Tema.kart))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(yaziyor ? Tema.metin : .clear, lineWidth: 2))
+            .accessibilityIdentifier("metin")
+        // the details are asked only once there is a call to add them to
+        if tur != nil || yazili { ayrinti }
+    }
+
+    private func durumDugmesi(_ k: String) -> some View {
+        let secili = tur == k
+        // rescue situations in red; shelter, food and water requests in amber (both urgent, two kinds)
+        let renk = Cagri.ihtiyac.contains(k) ? Tema.amber : Tema.kirmizi
+        return Button {
+            // tapping the selected situation again clears it: a mistaken tap is undone where it happened
+            withAnimation(yay) { tur = secili ? nil : k }
+            Dokunus.sec()
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Cagri.ad(k)).font(.title3.weight(.semibold)).foregroundColor(secili ? .white : renk)
+                Text(secili ? "✓ Seçildi. Kaldırmak için yine dokunun." : (Cagri.altYazi[k] ?? ""))
+                    .font(.footnote).foregroundColor(secili ? .white.opacity(0.92) : Tema.ikincil)
+            }
+            .multilineTextAlignment(.leading)
+            // tinted when idle, filled and lifted when selected; both in a row as tall as the taller one
+            .padding(14).frame(maxWidth: .infinity, minHeight: 104, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(secili ? renk : renk.opacity(0.09))
+                .shadow(color: secili ? renk.opacity(0.3) : .clear, radius: 8, y: 3))
+        }
+        .buttonStyle(BasincStil())
+        .accessibilityIdentifier("tur_\(k)").accessibilityLabel(Cagri.ad(k)).accessibilityValue(secili ? "seçili" : "seçili değil")
+    }
+
+    private var ayrinti: some View {
         kart {
-            adim(2, "Kaç kişisiniz?")
             HStack {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(kisi.map(String.init) ?? "?").font(.system(size: 34, weight: .bold)).foregroundColor(Tema.metin)
-                    Text("? = bilinmiyor").font(.subheadline).foregroundColor(Tema.ikincil)
-                }
-                Spacer()
-                // a connected −/+ stepper, no keyboard needed
+                Text("Kaç kişisiniz?").font(.title3.weight(.semibold))
+                Spacer(minLength: 8)
+                // a value and a connected −/+ stepper, no keyboard needed
                 HStack(spacing: 0) {
-                    Button { kisi = kisi.flatMap { $0 <= 1 ? nil : $0 - 1 }; Dokunus.sec() } label: {
-                        Text("−").font(.system(size: 28, weight: .semibold)).foregroundColor(Tema.metin).frame(width: 72, height: 60)
-                    }.buttonStyle(BasincStil()).accessibilityLabel("Bir azalt")
-                    Rectangle().fill(Tema.cizgi).frame(width: 1, height: 30)
-                    Button { kisi = min(99, (kisi ?? 0) + 1); Dokunus.sec() } label: {
-                        Text("+").font(.system(size: 28, weight: .semibold)).foregroundColor(Tema.metin).frame(width: 72, height: 60)
-                    }.buttonStyle(BasincStil()).accessibilityLabel("Bir artır")
+                    adimDugmesi("−", "Bir azalt") { kisi = kisi.flatMap { $0 <= 1 ? nil : $0 - 1 } }
+                    Text(kisi.map(String.init) ?? "?").font(.title.weight(.bold)).frame(minWidth: 40)
+                        .accessibilityLabel(kisi.map { "\($0) kişi" } ?? "kişi sayısı belirtilmedi")
+                    adimDugmesi("+", "Bir artır") { kisi = min(99, (kisi ?? 0) + 1) }
                 }
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Tema.griDolgu))
             }
-            adim(3, "Yanınızda").padding(.top, 10)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+            Text("Aranızda var mı?").font(.title3.weight(.semibold)).padding(.top, 4)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
                 ForEach(Cagri.ozel, id: \.0) { item in
                     let secili = ozel.contains(item.0)
                     Button {
                         withAnimation(yay) { if secili { ozel.remove(item.0) } else { ozel.insert(item.0) } }
                         Dokunus.sec()
                     } label: {
-                        Text((secili ? "✓ " : "") + item.1).font(.system(size: 16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text((secili ? "✓ " : "") + item.1).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity, minHeight: 50)
                             .foregroundColor(secili ? Tema.kirmizi : Tema.metin)
                             .background(Capsule().fill(secili ? Tema.kirmiziZemin : Tema.griDolgu))
                             .overlay(Capsule().stroke(secili ? Tema.kirmizi : .clear, lineWidth: 1.5))
-                    }.buttonStyle(BasincStil()).accessibilityValue(secili ? "seçili" : "seçili değil")
+                    }.buttonStyle(BasincStil()).accessibilityLabel(item.1).accessibilityValue(secili ? "seçili" : "seçili değil")
                 }
             }
         }
     }
 
-    // 4. or write it
-    private var yazKart: some View {
+    private func adimDugmesi(_ t: String, _ ad: String, _ yap: @escaping () -> Void) -> some View {
+        Button { yap(); Dokunus.sec() } label: { Text(t).font(.system(size: 28, weight: .semibold)).frame(width: 56, height: 56).contentShape(Rectangle()) }
+            .buttonStyle(BasincStil()).accessibilityLabel(ad)
+    }
+
+    // MARK: the call page
+
+    /// `c` nil: the call is being prepared.
+    @ViewBuilder private func cagriGorunumu(_ c: SonCagri?) -> some View {
+        let (baslik, alt) = cagriYazisi(c)
+        let adimli = basamakli(c)
         kart {
-            adim(4, "Ya da kısaca yazın")
-            TextField("Adres ve durum: ör. Antakya Ürgenpaşa Mh., enkazdayız, 3 kişi", text: $metin, axis: .vertical)
-                .font(.system(size: 17)).lineLimit(2...5).padding(.horizontal, 14).padding(.vertical, 12).foregroundColor(Tema.metin)
-                .focused($yaziyor)
-                // a filled field; focus draws a dark ring so the caller sees where the text goes
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Tema.griDolgu))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(yaziyor ? Tema.metin : .clear, lineWidth: 2))
-                .accessibilityIdentifier("metin")
-            if !metin.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text(tur.map { "“\(Cagri.ad($0))” seçimi de yazınızla birlikte gönderilecek. İstemiyorsanız seçimi kaldırın." }
-                     ?? "Durum seçmediniz: telefon yazınızdan anlayacak ve çağrıyı acil olarak gönderecek.")
-                    .font(.subheadline.bold()).foregroundColor(Tema.amber)
+            if adimli, let c { basamaklar(c.adim) }
+            Text(baslik).font(.title.weight(.bold)).accessibilityIdentifier("acilDurum").accessibilityAddTraits(.isHeader)
+            Text(alt).font(.body)
+            if adimli, let c {
+                Text([Cagri.ad(c.tur), c.kisi.map { "\($0) kişi" }, saat(c.zaman),
+                      c.konum == "var" ? "konum eklendi" : c.konum == "izin yok" ? "konumsuz" : "konum aranıyor"].compactMap { $0 }.joined(separator: " · "))
+                    .font(.subheadline).foregroundColor(Tema.ikincil)
+            }
+        }
+        if let c {
+            ForEach(Array(c.mesajlar.reversed().enumerated()), id: \.offset) { _, m in
+                kart {
+                    Text("Kurumdan · \(saat(m.zaman))").font(.subheadline.weight(.semibold)).foregroundColor(Tema.ikincil)
+                    Text(m.metin).font(.title3.weight(.semibold))
+                }
+            }
+            if adimli {
+                // one tap, no delay: if it was itself a mistake, "Geri al" puts the call back at once
+                Button { mesh.geriCek() } label: { Text("Yanlışlıkla gönderdim · yardım gerekmiyor").kalinDugme(Tema.kart, Tema.metin) }
+                    .buttonStyle(BasincStil()).accessibilityIdentifier("duzelt")
+            }
+            if adimli || d.geriAlinabilir {
+                Button { formAcik = true } label: { Text("Başka bir çağrı yap").kalinDugme(Tema.kart, Tema.metin) }.buttonStyle(BasincStil())
             }
         }
     }
 
-    // exactly what will go, then send
-    private var gonderKart: some View {
-        kart {
-            (Text("Gönderilecekler\n").bold() + Text(ozetYazisi))
-                .font(.system(size: 16)).foregroundColor(Tema.metin).frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14).padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Tema.griDolgu))
-            Button { Dokunus.onay(); gonderBas() } label: {
-                Text("Çağrıyı gönder").font(.system(size: 22, weight: .bold)).foregroundColor(.white)
-                    .frame(maxWidth: .infinity, minHeight: 72)
-                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Tema.kirmizi)
-                        .shadow(color: Tema.kirmizi.opacity(0.35), radius: 10, y: 4)) // the one lifted control
-            }.buttonStyle(BasincStil()).accessibilityIdentifier("acilGonder").padding(.top, 2)
-            if !mesh.acilDurum.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(mesh.acilDurum).font(.system(size: 18, weight: .semibold)).foregroundColor(Tema.metin).accessibilityIdentifier("acilDurum")
-                    if mesh.oncekiVar {
-                        // one tap undoes a correction or "I am safe" sent by mistake
-                        Button { mesh.geriAl() } label: {
-                            Text("Geri al · hâlâ yardım gerekiyor").kalinDugme(Tema.kirmizi, .white)
-                        }.buttonStyle(BasincStil()).accessibilityIdentifier("geriAl")
-                    }
-                    if mesh.sonCagriId != nil && !mesh.kurumAldi {
-                        Button {
-                            mesh.duzelt() // one tap, no delay; a mistaken correction is undone with "Geri al"
-                        } label: {
-                            Text("Yanlışlıkla gönderdim · yardım gerekmiyor").kalinDugme(Tema.kart, Tema.metin, kenar: Tema.cizgi)
-                        }.buttonStyle(BasincStil()).accessibilityIdentifier("duzelt")
-                    }
-                }.padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(mesh.kurumAldi ? Tema.yesilZemin : Tema.kirmiziZemin))
-                .transition(.opacity.combined(with: .offset(y: 8)))
-            }
+    private func basamakli(_ c: SonCagri?) -> Bool { c.map { $0.tur != "guvende" && !$0.geriCekildi } ?? false }
+
+    private func cagriYazisi(_ c: SonCagri?) -> (String, String) {
+        guard let c else { return ("Çağrı hazırlanıyor", "Birkaç saniye sürer.") }
+        let aldi = c.aldi != nil
+        if c.geriCekildi { return ("Çağrınızı geri çektiniz", aldi ? "Kurum yardım gerekmediğini biliyor." : "Kuruma bildiriliyor.") }
+        if c.tur == "guvende" { return aldi ? ("Kurum güvende olduğunuzu biliyor", "Yeni bir durum olursa buradan çağrı yapın.") : ("Güvende olduğunuz bildiriliyor", yolda) }
+        switch c.adim {
+        case 3: return ("Ekip sizi arıyor", c.asamaMetin)
+        case 2: return ("Ekip yola çıktı", c.asamaMetin)
+        case 1: return ("Kurum çağrınızı aldı", c.asamaMetin.isEmpty ? "Yardım ekipleri bilgilendirildi. Mümkünse yerinizde kalın." : c.asamaMetin)
+        default: return (d.internet ? "Çağrınız kuruma gönderiliyor" : d.yakin > 0 && d.bluetoothAcik ? "Çağrınız telefondan telefona taşınıyor" : "Çağrınız telefonunuzda bekliyor", yolda)
         }
-        .animation(azHareket ? nil : .easeOut(duration: 0.26), value: mesh.acilDurum.isEmpty)
     }
 
-    private func durumDugmesi(_ k: String) -> some View {
-        let secili = tur == k
-        return Button { secimDegistir(k) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Cagri.ad(k)).font(.system(size: 19, weight: .semibold))
-                    .foregroundColor(secili ? .white : Tema.kirmizi).multilineTextAlignment(.leading)
-                Text(secili ? "✓ Seçildi · kaldırmak için yine dokunun" : (Cagri.altYazi[k] ?? ""))
-                    .font(.system(size: 14)).foregroundColor(secili ? .white.opacity(0.92) : Tema.ikincil)
-            }
-            // tinted when idle, filled and lifted when selected
-            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading).padding(14)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(secili ? Tema.kirmizi : Tema.kirmiziZemin)
-                .shadow(color: secili ? Tema.kirmizi.opacity(0.3) : .clear, radius: 8, y: 3))
-        }
-        .buttonStyle(BasincStil())
-        .accessibilityIdentifier("tur_\(k)").accessibilityValue(secili ? "seçili" : "seçili değil")
+    /// What happens to a call that has not reached the authority yet. Never "sent" before anyone has it.
+    private var yolda: String {
+        if d.internet { return "İnternet var. Kurum alınca burada görürsünüz." }
+        if !d.bluetoothAcik { return "Bluetooth kapalı ve internet yok. Biri açılınca kendiliğinden gider." }
+        if d.yakin > 0 { return "Yakında \(d.yakin) telefon var. İnternete ilk ulaşan kuruma iletir; siz bir şey yapmayın." }
+        return "Yakında telefon ve internet yok. Biri yaklaşınca ya da internet gelince kendiliğinden gider; uygulamayı kapatmayın."
     }
 
-    private var ozetYazisi: String {
-        let yazili = !metin.trimmingCharacters(in: .whitespaces).isEmpty
-        var s = "• Durum: \(tur.map(Cagri.ad) ?? (yazili ? "yazdığınızdan anlaşılacak" : "—"))\n"
-        s += "• Kişi sayısı: \(kisi.map(String.init) ?? "belirtilmedi")\n"
-        s += "• Yanınızda: \(ozel.isEmpty ? "belirtilmedi" : ozel.sorted().map(Cagri.ozelAd).joined(separator: ", "))\n"
-        if yazili { s += "• Mesaj: \"\(String(metin.trimmingCharacters(in: .whitespaces).prefix(80)))\"\n" }
-        return s + "• Konum: izin verildiyse GPS eklenir"
+    private func basamaklar(_ adim: Int) -> some View {
+        let adlar = ["Çağrı yolda", "Kurum aldı", "Ekip yolda", "Ekip arıyor"]
+        return HStack(alignment: .top, spacing: 6) {
+            ForEach(0..<4, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 6) {
+                    Capsule().fill(i > adim ? Tema.cizgi : adim == 0 ? Tema.amber : Tema.yesil).frame(height: 6)
+                    Text(adlar[i]).font(.caption.weight(i == adim ? .semibold : .regular)).foregroundColor(i == adim ? Tema.metin : Tema.ikincil)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Adım \(adim + 1) / 4: \(adlar[adim])")
+    }
+
+    // MARK: the bottom
+
+    /// Small, below the page's own job.
+    @ViewBuilder private var yanDugmeler: some View {
+        let guvende = !cagriSayfasi || (basamakli(cagri) && !d.hazirlaniyor)
+        let sinyal = !cagriSayfasi || !(d.hazirlaniyor || basamakli(cagri)) // else it is the main button
+        if guvende || sinyal {
+            HStack(spacing: 8) {
+                if guvende {
+                    // one tap: it never sends anything urgent
+                    Button { hataYazisi = nil; mesh.guvendeyim() } label: { Text("✓ Güvendeyim").kalinDugme(Tema.yesilZemin, Tema.yesil) }
+                        .buttonStyle(BasincStil()).accessibilityIdentifier("guvende")
+                }
+                if sinyal {
+                    Button { sinyalBas() } label: { Text(d.sesCaliyor ? "■ Sesi durdur" : "♪ Sesli sinyal").kalinDugme(Tema.kart, Tema.metin) }
+                        .buttonStyle(BasincStil()).accessibilityIdentifier("sinyal")
+                }
+            }
+        }
+    }
+
+    /// The one button that never scrolls away, with what it will send written over it.
+    private var altCubuk: some View {
+        VStack(spacing: 8) {
+            if cagriSayfasi {
+                if d.hazirlaniyor || basamakli(cagri) { anaDugme(d.sesCaliyor ? "■ Sesi durdur" : "♪ Sesli sinyal çal", Tema.koyu, .white, sinyalBas) }
+                else if d.geriAlinabilir { anaDugme("Geri al · hâlâ yardım gerekiyor", Tema.kirmizi, .white) { mesh.geriAl() } }
+                else { anaDugme("Yeni çağrı yap", Tema.kirmizi, .white) { formAcik = true } }
+            } else {
+                let hazir = tur != nil || yazili
+                if hazir { Text(ozet).font(.subheadline).multilineTextAlignment(.center).foregroundColor(Tema.metin).accessibilityIdentifier("ozet") }
+                anaDugme(hazir ? "Çağrıyı gönder" : "Önce durumunuzu seçin", hazir ? Tema.kirmizi : Tema.cizgi, hazir ? .white : Tema.metin, gonderBas)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10).background(Tema.kart.ignoresSafeArea(edges: .bottom))
+    }
+
+    private func anaDugme(_ yazi: String, _ zemin: Color, _ renk: Color, _ yap: @escaping () -> Void) -> some View {
+        Button { Dokunus.onay(); yap() } label: {
+            Text(yazi).font(.title3.weight(.bold)).foregroundColor(renk).multilineTextAlignment(.center).padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 68)
+                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(zemin))
+        }.buttonStyle(BasincStil()).accessibilityIdentifier("ana")
+    }
+
+    /// Exactly what will go, in one line.
+    private var ozet: String {
+        var p = [tur.map(Cagri.ad) ?? "Yazdığınız mesaj"]
+        if let kisi { p.append("\(kisi) kişi") }
+        let kimler = Cagri.ozel.filter { ozel.contains($0.0) }.map { $0.1.lowercased(with: Locale(identifier: "tr_TR")) }
+        if !kimler.isEmpty { p.append(kimler.joined(separator: ", ")) }
+        if yazili, tur != nil { p.append("yazınız") }
+        if d.konumIzni == true { p.append("konumunuz") }
+        return p.joined(separator: " · ")
     }
 
     private func geriSayimKatmani(_ kalan: Int) -> some View {
@@ -278,102 +410,53 @@ struct ContentView: View {
                         .id(kalan).transition(.asymmetric(insertion: .scale(scale: 1.2).combined(with: .opacity), removal: .opacity))
                 }
                 .frame(width: 168, height: 168).accessibilityHidden(true)
-                Text("Çağrı \(kalan) saniye içinde\ngönderilecek").font(.system(size: 24, weight: .semibold)).foregroundColor(.white)
+                Text("Çağrı \(kalan) saniye içinde\ngönderilecek").font(.title2.weight(.semibold)).foregroundColor(.white)
                     .multilineTextAlignment(.center).padding(.top, 24)
-                Button { Dokunus.ret(); geriSayim = nil; mesh.iptalBildir() } label: {
+                Button { Dokunus.ret(); geriSayim = nil } label: {
                     Text("İptal et").font(.system(size: 30, weight: .bold)).foregroundColor(Tema.kirmizi)
                         .frame(maxWidth: .infinity, minHeight: 96)
                         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.white))
                 }.buttonStyle(BasincStil()).accessibilityIdentifier("iptal").padding(.top, 36)
                 Button { gonder() } label: {
-                    Text("Hemen gönder").font(.system(size: 20, weight: .semibold)).foregroundColor(.white)
+                    Text("Hemen gönder").font(.title3.weight(.semibold)).foregroundColor(.white)
                         .frame(maxWidth: .infinity, minHeight: 60)
                         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.6), lineWidth: 1.5))
+                        .contentShape(Rectangle())
                 }.buttonStyle(BasincStil()).accessibilityIdentifier("hemenGonder").padding(.top, 14)
             }.padding(24)
         }
+        .accessibilityAddTraits(.isModal)
     }
 
     private func kart<C: View>(@ViewBuilder _ icerik: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 12, content: icerik).padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 10, content: icerik).padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Tema.kart))
-    }
-
-    /// A numbered step: a black disc and the heading.
-    private func adim(_ no: Int, _ t: String) -> some View {
-        HStack(spacing: 10) {
-            Text("\(no)").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                .frame(width: 26, height: 26).background(Circle().fill(Tema.metin)).accessibilityHidden(true)
-            Text(t).font(.system(size: 19, weight: .semibold)).foregroundColor(Tema.metin)
-        }.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
 
     // MARK: actions
 
-    private func secimDegistir(_ k: String?) {
-        // tapping the selected situation again clears it: a mistaken tap is undone where it happened
-        withAnimation(yay) { tur = (k == nil || tur == k) ? nil : k }
-        Dokunus.sec()
-        UIAccessibility.post(notification: .announcement, argument: tur.map { "\(Cagri.ad($0)) seçildi" } ?? "Seçim kaldırıldı")
-    }
-
     private func gonderBas() {
         yaziyor = false
-        guard tur != nil || !metin.trimmingCharacters(in: .whitespaces).isEmpty else { return mesh.durumYaz("Önce durumunuzu seçin ya da kısaca yazın.") }
-        guard mesh.kurumVar else { return mesh.kurumYok() }
-        mesh.konumIste()
-        if tur == "guvende" { return gonder() } // "I am safe" has no countdown: nothing urgent can go out by mistake
-        geriSayim = 5 // a stray tap must not send a call: five seconds with a large CANCEL
+        guard tur != nil || yazili else { bilgi = "Önce durumunuzu seçin ya da kısaca yazın."; return }
+        guard d.kurum != nil else { return } // the card on top says why
+        geriSayim = 5 // a stray tap must not send a call: five seconds with a large CANCEL, then it goes by itself
     }
 
-    private func gonder() {
+    private func gonder() { // no situation chosen: the phone reads it from the text
         geriSayim = nil
-        mesh.emergency(tur: tur, kisi: kisi, ozel: ozel, metin: metin)
-        formuTemizle() // what went out is in the status card; the next call starts from nothing selected
-        // once the call has gone the battery matters more: two minutes later the screen may sleep again (the sound
-        // signal keeps it on while it plays)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { if !Siren.shared.caliyor { UIApplication.shared.isIdleTimerDisabled = false } }
+        hataYazisi = nil
+        mesh.cagriGonder(tur: tur, kisi: kisi, ozel: ozel, metin: metin)
     }
 
     private func formuTemizle() { tur = nil; kisi = nil; ozel = []; metin = "" }
+    private func sinyalBas() { mesh.sesliSinyal(!d.sesCaliyor) }
 
-    private func sinyalDegistir() {
-        sinyal.toggle()
-        if sinyal { Siren.shared.baslat(); UIApplication.shared.isIdleTimerDisabled = true } else { Siren.shared.durdur() }
-    }
-}
-
-/// A loud repeating tone so rescuers can find a person they cannot see. Plays through the speaker even when the
-/// ringer is silent.
-final class Siren {
-    static let shared = Siren()
-    private var oynatici: AVAudioPlayer?
-    var caliyor: Bool { oynatici?.isPlaying ?? false }
-
-    func baslat() {
-        try? AVAudioSession.sharedInstance().setCategory(.playback)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        oynatici = try? AVAudioPlayer(data: Siren.ton())
-        oynatici?.numberOfLoops = -1
-        oynatici?.volume = 1
-        oynatici?.play()
-    }
-
-    func durdur() { oynatici?.stop(); oynatici = nil }
-
-    /// 0.7 s of 3.1 kHz (a whistle's pitch, carries well through debris) then 0.9 s silence, as 16-bit mono WAV.
-    private static func ton() -> Data {
-        let hz = 22050, n = Int(Double(hz) * 1.6)
-        var ornek = [Int16](repeating: 0, count: n)
-        for i in 0..<Int(Double(hz) * 0.7) { ornek[i] = Int16(sin(2 * Double.pi * 3100 * Double(i) / Double(hz)) * 30000) }
-        var d = Data()
-        func ekle<T>(_ v: T) { withUnsafeBytes(of: v) { d.append(contentsOf: $0) } }
-        d.append(contentsOf: Array("RIFF".utf8)); ekle(UInt32(36 + n * 2).littleEndian); d.append(contentsOf: Array("WAVEfmt ".utf8))
-        ekle(UInt32(16).littleEndian); ekle(UInt16(1).littleEndian); ekle(UInt16(1).littleEndian); ekle(UInt32(hz).littleEndian)
-        ekle(UInt32(hz * 2).littleEndian); ekle(UInt16(2).littleEndian); ekle(UInt16(16).littleEndian)
-        d.append(contentsOf: Array("data".utf8)); ekle(UInt32(n * 2).littleEndian)
-        for o in ornek { ekle(o.littleEndian) }
-        return d
+    private func saat(_ t: Date) -> String { bicim("HH:mm", t) }
+    private func tarih(_ t: Date) -> String { bicim("d MMMM yyyy HH:mm", t) }
+    private func bicim(_ b: String, _ t: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "tr_TR"); f.dateFormat = b
+        return f.string(from: t)
     }
 }
 
@@ -416,10 +499,9 @@ enum Dokunus {
 }
 
 private extension Text {
-    func kalinDugme(_ zemin: Color, _ yazi: Color, kenar: Color? = nil, boy: CGFloat = 56) -> some View {
-        self.font(.system(size: 17, weight: .semibold)).foregroundColor(yazi).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, minHeight: boy).padding(.horizontal, 12)
+    func kalinDugme(_ zemin: Color, _ yazi: Color) -> some View {
+        self.font(.body.weight(.semibold)).foregroundColor(yazi).multilineTextAlignment(.center)
+            .padding(.horizontal, 12).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 56)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(zemin))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(kenar ?? zemin, lineWidth: 1))
     }
 }

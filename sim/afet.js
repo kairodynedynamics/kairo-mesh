@@ -36,7 +36,9 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
   // areas, each making `saldiriHizi` fake emergency calls a minute from the first minute; `akilli`: they claim a new
   // sending id in every frame; `ayar`: the carrying rule every honest phone runs (src/node.js createNode)
   // `saldirganYeri`: 'toplanma' (the crowds, mostly where the network works) | 'cekirdek' (among the rubble, no network)
-  saldirgan = 0, saldiriHizi = 6, akilli = false, ayar = {}, saldirganYeri = 'toplanma', ekCagri = 0 } = {}) {
+  saldirgan = 0, saldiriHizi = 6, akilli = false, ayar = {}, saldirganYeri = 'toplanma', ekCagri = 0,
+  // fixed relay stations [[x, y]] with their own link (satellite, LoRa backbone): a phone's radio range, never move
+  istasyonlar = [] } = {}) {
   const r = rng(tohum);
   const saat0 = 1_800_000_000_000;
   let simdi = saat0;
@@ -66,7 +68,8 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
     const t = saldirganYeri === 'cekirdek' ? enkazlar[i % enkazlar.length] : TOPLANMA[i % TOPLANMA.length];
     kisiler.push({ tur: 'saldirgan', p: [t[0] + rastgele(-60, 60), t[1] + rastgele(-60, 60)], menzil: bleAcik });
   }
-  while (kisiler.length < enkaz + telefonSayisi + saldirgan) {
+  for (const p of istasyonlar) kisiler.push({ tur: 'istasyon', p: [...p], menzil: bleAcik });
+  while (kisiler.length < enkaz + telefonSayisi + saldirgan + istasyonlar.length) {
     const ev = [rastgele(0, ALAN), rastgele(0, ALAN)], z = r();
     const yakin = TOPLANMA.reduce((a, b) => (uzak(ev, a) < uzak(ev, b) ? a : b));
     const k = { tur: z < 0.7 ? 'toplanma' : z < 0.85 ? 'gezgin' : 'tahliye', p: ev, menzil: bleAcik };
@@ -80,7 +83,7 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
     kisiler.push(k);
   }
   // ağır yük: enkaz dışından `ekCagri` kişi de ilk saatte acil çağrı yazar (yaralı, enkaz bildiren gönüllü...)
-  if (ekCagri) for (const k of kisiler.filter((x) => x.tur !== 'enkaz' && x.tur !== 'saldirgan').sort(() => r() - 0.5).slice(0, ekCagri))
+  if (ekCagri) for (const k of kisiler.filter((x) => x.tur !== 'enkaz' && x.tur !== 'saldirgan' && x.tur !== 'istasyon').sort(() => r() - 0.5).slice(0, ekCagri))
     k.yazar = rastgele(60, 3600);
 
   // --- düğümler (ürün kodu) -----------------------------------------------
@@ -130,7 +133,7 @@ export async function senaryo({ yayginlik = 0.1, tohum = 1, saat = 12, nufus = 4
     }
     // şebeke: kapsama içinde dakikada bir bağlantı denemesi
     // `ekipAgGecidi`: rescue teams carry a phone with its own link (e.g. a satellite terminal), online throughout
-    if (t % 60 === 0) for (const k of kisiler) k.cevrimici = !k.olu && ((ekipAgGecidi && k.tur === 'ekip') || (kapsama(k.p, t) && r() < sikisiklik));
+    if (t % 60 === 0) for (const k of kisiler) k.cevrimici = !k.olu && ((ekipAgGecidi && k.tur === 'ekip') || k.tur === 'istasyon' || (kapsama(k.p, t) && r() < sikisiklik));
     // sahte çağrılar: değiştirilmiş uygulama, sınırsız depo, dakikada `saldiriHizi` çağrı
     if (t % 60 === 0) for (const k of kisiler) if (k.tur === 'saldirgan')
       for (let n = 0; n < saldiriHizi; n++) k.dugum.sendEmergency({ tur: 'enkaz', aciliyet: 1, kisi: 20, ozel: ['bebek'] });

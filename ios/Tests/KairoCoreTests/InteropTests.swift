@@ -6,7 +6,7 @@ import XCTest
 // and writes frames the other way for `node android/interop-check.mjs ios/.build/interop-from-swift.json`.
 final class InteropTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
-    private let v = try! JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("android/app/src/test/resources/vectors.json"))) as! [String: Any]
+    private let v = try! JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("android/kairomesh/src/test/resources/vectors.json"))) as! [String: Any]
     private func obj(_ k: String) -> [String: Any] { v[k] as! [String: Any] }
     private func hex(_ o: [String: Any], _ k: String) -> Bytes { (o[k] as! String).unhex! }
     private func int(_ o: [String: Any], _ k: String) -> Int64 { (o[k] as! NSNumber).int64Value }

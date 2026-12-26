@@ -51,13 +51,21 @@ export function verifySignature(pub, msg, sig) {
 // real cost is measured separately (sim/guvenlik.js is). Phones (Kotlin/Swift) have their own constant.
 export const POW_BITS = Number(process.env.KAIRO_SIM_POW_BITS) || 18;
 const zeros = (h) => { let n = 0; for (const b of h) { if (b === 0) { n += 8; continue; } n += Math.clz32(b) - 24; break; } return n; };
-export function addWork(sealed, bits = POW_BITS) {
+// The nonce is [day u32][counter u32]: the day (since 1970, UTC) the work was done for. Phones carry only work made for
+// about today, so nobody can pile up junk for months and release it on the day of a disaster: each day's junk has to
+// be made for that day. Apps before 0.8.0 wrote day 0.
+export const isGunu = (timeMs) => Math.max(0, Math.floor(timeMs / DAY_MS)) >>> 0;
+export function addWork(sealed, bits = POW_BITS, timeMs = Date.now()) {
   const nonce = Buffer.alloc(8);
+  nonce.writeUInt32BE(isGunu(timeMs), 0);
   for (let i = 0; ; i++) {
-    nonce.writeBigUInt64BE(BigInt(i));
+    nonce.writeUInt32BE(i, 4);
     if (zeros(sha256(sealed, nonce)) >= bits) return Buffer.concat([sealed, nonce]);
   }
 }
+export const workDay = (env) => (env.length > 8 ? env.readUInt32BE(env.length - 8) : 0);
+// a phone's clock may be a little off, and a call is carried into the next day
+export const workFresh = (env, timeMs) => Math.abs(workDay(env) - isGunu(timeMs)) <= 1;
 export const hasWork = (env, bits = POW_BITS) => env.length > 8 && zeros(sha256(env.subarray(0, -8), env.subarray(-8))) >= bits;
 
 const dh = (privateKey, pub) =>

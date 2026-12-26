@@ -39,14 +39,14 @@
         <span class="etiket">Çözüm</span>
         <h2 id="yolculuk-baslik">Yardım çağrısı bir kişiye değil, kuruma gider.</h2>
         <ol class="y-adimlar">
-          <li data-adim data-no="1" tabindex="0"><b>Yazılır</b><span>Dokunarak ya da bozuk yazıyla. Telefondaki model mesajdan olay türünü, kişi sayısını ve adresi çıkarır; GPS eklenir. GPS şebeke istemez.</span></li>
+          <li data-adim data-no="1" tabindex="0"><b>Yazılır</b><span>Tek dokunuşla ya da yazarak. Kişi sayısı, yanınızdakiler ve GPS konumu eklenir. GPS şebeke istemez.</span></li>
           <li data-adim data-no="2" tabindex="0"><b>Mühürlenir</b><span>Kurumun anahtarına, uluslararası Noise standardıyla. Yolda taşıyan hiç kimse içeriği, konumu ya da göndereni göremez.</span></li>
           <li data-adim data-no="3" tabindex="0"><b>Taşınır</b><span>Uygulaması olan her telefon, sahibi hiçbir şey yapmadan taşır. Acil çağrı her zaman önce gider.</span></li>
           <li data-adim data-no="4" tabindex="0"><b>İletilir</b><span>İnternete ulaşan ilk telefon arka planda kuruma yükler. Kurumun makbuzu ağda geri döner: "Kurum çağrınızı aldı."</span></li>
         </ol>
       </div>
       <figure class="yolculuk-cizim">
-        <canvas class="y-tuval" role="img" aria-label="Canlı anlatım: enkaz altındaki telefonda yazılan çağrı anlamlandırılır, kurumun anahtarına mühürlenir, taşıyıcı telefonlardan geçerek internete ulaşan telefondan kuruma gider; kurumun makbuzu aynı yoldan geri döner."></canvas>
+        <canvas class="y-tuval" role="img" aria-label="Canlı anlatım: enkaz altındaki telefonda yazılan çağrıya konum eklenir, kurumun anahtarına mühürlenir, taşıyıcı telefonlardan geçerek internete ulaşan telefondan kuruma gider; kurumun makbuzu aynı yoldan geri döner."></canvas>
         <svg viewBox="0 0 640 380" role="img" aria-label="Enkaz altındaki telefondan çıkan mühürlü çağrı üç taşıyıcı telefondan geçip internete ulaşan telefona, oradan kuruma gider; makbuz aynı yoldan geri döner.">
           <g class="y-enkaz"><path d="M18 360 L40 318 L64 336 L92 312 L128 338 L150 360 Z"/><path d="M96 360 L118 330 L150 344 L176 360 Z" opacity=".7"/></g>
           <path class="y-hat" d="M70 300 L200 200 L320 240 L430 170 L520 140" fill="none"/>
@@ -59,7 +59,7 @@
           <path class="y-kurum-hat" d="M528 108 L578 66" fill="none"/>
           <g class="y-kurum"><rect x="560" y="24" width="64" height="42" rx="6"/><text x="592" y="51" text-anchor="middle">Kurum</text></g>
           <g class="y-balon"><rect x="16" y="150" width="210" height="34" rx="10"/><path d="M60 184 l10 12 l6 -12"/><text x="28" y="172">enkazdayız 3 kş bebek var acill</text></g>
-          <g class="y-kayit"><rect x="16" y="200" width="104" height="22" rx="11"/><text x="28" y="215">tür: enkaz · 1</text></g>
+          <g class="y-kayit"><rect x="16" y="200" width="104" height="22" rx="11"/><text x="28" y="215">tür: enkaz</text></g>
           <g class="y-kayit"><rect x="16" y="228" width="76" height="22" rx="11"/><text x="28" y="243">kişi: 3</text></g>
           <g class="y-kayit"><rect x="98" y="228" width="92" height="22" rx="11"/><text x="110" y="243">özel: bebek</text></g>
           <g class="y-kayit"><rect x="16" y="256" width="112" height="22" rx="11"/><text x="28" y="271">GPS ±12 m</text></g>
@@ -77,15 +77,15 @@
   <div class="sar">
     <span class="etiket">Uygulama</span>
     <h2>Enkaz altında, karanlıkta, panikte kullanılabilsin diye tasarlandı.</h2>
-    <p class="lede">Açık gri zemin üzerinde numaralı adımlar: ne oldu, kaç kişisiniz, yanınızda kim var, isterseniz yazın. Dört büyük düğme yalnızca hayati durumlar için; seçtiğiniz her şey yazıyla gösterilir ve tek dokunuşla geri alınır. Gönderme, büyük bir İptal düğmesiyle 5 saniyelik geri sayımla korunur. Her dokunuş hafif bir titreşim ve yaylanmayla karşılık verir. Android ve iOS'ta aynı ekran.</p>
-  <p class="soluk kucuk">Temsilî ekranlar: gerçek uygulamanın tasarımıyla çizilmiştir; kurum adı operatör demosudur.</p>
+    <p class="lede">Tek ekran, tek iş: ne olduğunu seçin ya da yazın, gönderin. Altı büyük düğme, kaybolmayan tek bir gönder düğmesi. Gönderme, büyük bir İptal düğmesiyle 5 saniyelik geri sayımla korunur. Çağrı yola çıkınca ekran dört adımı gösterir: çağrı yolda, kurum aldı, ekip yolda, ekip arıyor. Android ve iOS'ta aynı ekran.</p>
+  <p class="soluk kucuk">Ekranlar uygulamanın kendi görüntüsüdür (Android 0.9.0); kurum adı operatör demosudur.</p>
   </div>
   <div class="galeri" role="list" aria-label="Uygulama ekranları" tabindex="0">
-    <figure role="listitem"><img src="uygulama/1-internetsiz.webp" alt="Ana ekran: internet yokken de çalışan acil yardım çağrısı, dört büyük durum düğmesi" width="600" height="1067" loading="lazy" decoding="async"></figure>
-    <figure role="listitem"><img src="uygulama/2-tek-dokunus.webp" alt="Enkaz altındayım seçili; seçim yazıyla gösteriliyor ve Kaldır düğmesi var; kişi sayısı ve yanındakiler" width="600" height="1067" loading="lazy" decoding="async"></figure>
+    <figure role="listitem"><img src="uygulama/1-internetsiz.webp" alt="Ana ekran: internet yokken de çalışan yardım çağrısı, altı büyük durum düğmesi" width="600" height="1067" loading="lazy" decoding="async"></figure>
+    <figure role="listitem"><img src="uygulama/2-tek-dokunus.webp" alt="Enkaz altındayım seçili; kişi sayısı 3; gönderilecekler düğmenin üstünde tek satırda" width="600" height="1067" loading="lazy" decoding="async"></figure>
     <figure role="listitem"><img src="uygulama/3-bes-saniye.webp" alt="Gönder'e basınca çıkan 5 saniyelik geri sayım halkası ve büyük İptal düğmesi" width="600" height="1067" loading="lazy" decoding="async"></figure>
-    <figure role="listitem"><img src="uygulama/4-yazin-anlasin.webp" alt="Yazılan bozuk mesaj ve gönderilecek bilgilerin özeti" width="600" height="1067" loading="lazy" decoding="async"></figure>
-    <figure role="listitem"><img src="uygulama/5-kurum-aldi.webp" alt="Kurum çağrınızı aldı makbuzu, sesli sinyal ve güvendeyim düğmeleri" width="600" height="1067" loading="lazy" decoding="async"></figure>
+    <figure role="listitem"><img src="uygulama/4-yazin.webp" alt="Yazılan adres ve gönderilecek bilgilerin özeti" width="600" height="1067" loading="lazy" decoding="async"></figure>
+    <figure role="listitem"><img src="uygulama/5-kurum-aldi.webp" alt="Kurum çağrınızı aldı: dört adımın ikincisi; sesli sinyal ve güvendeyim düğmeleri" width="600" height="1067" loading="lazy" decoding="async"></figure>
   </div>
 </section>
 
@@ -96,25 +96,6 @@
     <p class="lede">4.000 kişilik bir yerleşim. Merkezde şebeke yok, çevrede sıkışık. Mobil baz istasyonu 8. saatte geliyor. Telefonlarda ürünün kendi kodu, karşıda gerçek kurum sunucusu çalışıyor.</p>
     <!--AFET_GRAFIK-->
     <p class="kucuk soluk">Her satır 5 rastgele dünyanın toplamıdır (150 çağrı). Bluetooth menzili ve insan hareketi tahmindir; rakamlar sahada doğrulanmadı. <a href="simulasyon.html">Tam tablo ve yöntem</a></p>
-  </div>
-</section>
-
-<section class="bolum" id="triyaj">
-  <div class="sar iki ortala">
-    <div>
-      <span class="etiket">Telefonda Türkçe anlamlandırma</span>
-      <h2>Panikte bozuk yazılmış mesaj, kurumun okuyabileceği kayda dönüşür.</h2>
-      <p>İlk telefon modeli 3,4 MB'lık, harf düzeyinde bir ağdı; internet istemez. Test kümesinde olay türünü <b><!--TRIYAJ_SAYI:test.tur--></b>, ili <b><!--TRIYAJ_SAYI:test.il--></b>, kişi sayısını <b><!--TRIYAJ_SAYI:test.kisi--></b> doğrulukla buluyor; yalnızca eğitimde hiç geçmeyen ifadelerde olay türü doğruluğu <b>%53,7</b>'ye düşüyor. Önceden eğitilmiş bir Türkçe dil kodlayıcısıyla ilk denemede bu %79,5'e, uzun eğitimde %84,8'e çıktı (hayati çağrı kaçırma %2,9). Bu kodlayıcı artık uygulamanın içinde, internet olmadan telefonda çalışıyor (23,5 MB, mesaj başına emülatörde 0,1–0,2 sn); adresi yine harf modeli okuyor. Model hayati bir çağrıyı bazen düşük sınıfladığı için yazıyla gelen her çağrı en az "acil" gönderilir; bu kuralla hayati çağrı kaçırma <b>%0</b>.</p>
-      <p><a href="dogrulama.html#triyaj">Ölçüm ve sınırlamalar</a></p>
-    </div>
-    <div class="donusum" data-goster>
-      <p class="ham">"HATAY ANTKYA ürgenpaşa mh ataturk cd enkaz altındayız 3 kş bebek var acilll"</p>
-      <dl>
-        <div><dt>Olay</dt><dd>enkaz</dd></div><div><dt>Aciliyet</dt><dd class="acil">1 · hayati</dd></div>
-        <div><dt>Kişi</dt><dd>3</dd></div><div><dt>Yanında</dt><dd>bebek</dd></div>
-        <div class="genis"><dt>Yer</dt><dd>Hatay / Antakya / Ürgenpaşa Mh / Atatürk Cd</dd></div>
-      </dl>
-    </div>
   </div>
 </section>
 
@@ -145,7 +126,6 @@
         <tr><td>Android ve iOS uygulamaları: mesajlaşma ve acil çağrı ekranı, arka planda kuruma iletim</td><td class="ok">Tamam</td></tr>
         <tr><td>Kurum sunucusu: çağrı kaydı, aciliyete göre sıralı pano, imzalı duyuru</td><td class="ok">Tamam</td></tr>
         <tr><td>Deprem senaryosu simülasyonu, ürünün kendi koduyla</td><td class="ok">Tamam</td></tr>
-        <tr><td>Telefonda Türkçe yardım mesajı anlamlandırma (görülmemiş ifadelerde iyileştirme sürüyor)</td><td class="yok">Sürüyor</td></tr>
         <tr><td>Üç sanal telefonda acil çağrının uçtan uca testi</td><td class="yok">Sürüyor</td></tr>
         <tr><td>Gerçek telefonlarla saha tatbikatı</td><td class="yok">Planlandı</td></tr>
         <tr><td>Bağımsız güvenlik denetimi</td><td class="yok">Planlandı</td></tr>

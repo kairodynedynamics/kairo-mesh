@@ -67,7 +67,7 @@ Aşağıdaki güvenlik testlerinden sonra düğüm kuralı sertleştirildi: puan
 
 ## Testler
 
-`npm test`: 44 test, hepsi geçiyor (ikisi Noise X test vektörü; acil aktarım, kurum sunucusu ve kök onaylı kurum kodu testleri dahil).
+`npm test`: 81 test, hepsi geçiyor (Noise X test vektörü, acil aktarım, ÇİM, saha kiti kodu, çökmeye dayanıklı kayıt ve kök onaylı kurum kodu testleri dahil).
 
 - İşlev: fountain kodun 0–40.000 baytlık mesajları kayıp altında birebir geri kurduğu ve bozuk paketi reddettiği; kimliğin her 15 dakikada değiştiği ve yalnız anahtarla tanındığı; zarfı yalnız alıcının açtığı ve değiştirilen zarfın reddedildiği; birbirini hiç görmeyen iki kişi arasında kuryenin mesajı taşıdığı, içeriği okuyamadığı ve makbuzdan sonra kopyasını sildiği; 20 KB'lık mesajın %30 çerçeve kaybında ulaştığı; simülatörün belirlenimci olduğu.
 - Gerçek dünya senaryoları (`test/scenarios.test.js`): iki kurye alıcıya aynı anda ulaşır (mesaj bir kez gösterilir, iki kurye de kopyasını siler); altı kişilik kalabalıkta kopyalar kuryeden kuryeye yayılır ve hepsi alıcının menzilindeyken mesaj yine bir kez ulaşır; ikinci kurye sonradan gelir; mesaj kuryeden kuryeye atlayarak ulaşır; alıcıyı hiç görmeyen kurye ve gönderici, teslim haberini başka bir kuryeden öğrenip kopyasını siler; tek kurye üç göndericinin postasını ve cevabı taşır; 24 saati geçen mesaj silinir; alıcı aktarımın ortasında uzaklaşır, kurye sonra tamamlar.
@@ -86,13 +86,14 @@ Aşağıdaki güvenlik testlerinden sonra düğüm kuralı sertleştirildi: puan
 | Yeniden başlatma sonrası tekrar | Havadan kaydedilen çerçeveler, uygulama yeniden açılınca mesajı ikinci kez gösteriyordu | Teslim edilenler listesi diske yazılır (`delivered`) |
 | Zaman damgası taşması (Kotlin) | Kötü niyetli bir kişi, "şimdi + 2^63" mühürlediğinde tazelik kontrolü taşıyor ve mesaj süresiz tekrar oynatılabilir oluyordu | Çıkarma yerine sınırlarla karşılaştırma; üç uygulamada da test |
 | Teslim haberi taşma (makbuz seli) | Kuryeler makbuzu unutuyordu: gönderici ve diğer kuryeler teslim edilmiş mesajı taşımaya devam ediyor, teslimi yapan kurye mesajı geri alabiliyordu. Makbuzları teslim listesine eklemek ise yeni bir açık yaratıyordu: saldırgan kendi ürettiği 1000 makbuzla listeyi taşırıp eski bir mesajı ikinci kez teslim ettirebiliyordu | Kuryeler makbuzu ayrı, sınırlı bir listede tutar ve karşılaştıkları telefonlara iletir; kişinin kendi teslim listesi bu selden etkilenmez |
+| Bedava acil çerçevesi | Kurumun etiketini herkes hesaplayabilir: tek paketlik sahte acil çerçeveler, kişiden ya da enkazdan gelmekte olan yarım aktarımı tablodan atıyordu | Kişiler, acil çağrılar ve yabancılar için ayrı yarım aktarım kotası; kota içinde en az paketi gelen çıkar |
 | Kişi anahtarı enjeksiyonu (Android) | Dışa açık ana ekran, test için konan `add` alanını her uygulamadan kabul ediyordu: telefondaki herhangi bir uygulama "bora"nın anahtarını kendi anahtarıyla değiştirip Bora'ya giden mesajları okuyabilirdi | Bu alanlar yalnız hata ayıklama (debug) sürümünde kabul edilir; yayın sürümünde emülatörde denendi, reddedildi |
 
 ## Android
 
-`android/` altında protokolün Kotlin sürümü ve en küçük bir sohbet uygulaması (minSdk 33). Derleme Windows'ta Gradle 8.9, AGP 8.5.2, JDK 17 ile.
+`android/` altında protokolün Kotlin sürümü, gömülebilir kütüphane (`kairomesh`) ve uygulama (`app`) (minSdk 29: Android 10 ve üstü). Derleme Windows'ta Gradle 8.9, AGP 8.9.1, JDK 17 ile.
 
-- **Birlikte çalışma:** `./gradlew testDebugUnitTest`, 24 test (telefonda anlamlandırma ve kurum kodu testleri dahil). JavaScript'in ürettiği test vektörleri (zarf, kimlik, fountain paketleri) Kotlin'de birebir aynı çıkar; Kotlin'in mühürlediği zarfı JavaScript açar (`node android/interop-check.mjs`). İki düğüm aynı ağda konuşabilir.
+- **Birlikte çalışma:** `./gradlew testDebugUnitTest`, 46 test. JavaScript'in ürettiği test vektörleri (zarf, kimlik, fountain paketleri) Kotlin'de birebir aynı çıkar; Kotlin'in mühürlediği zarfı JavaScript açar (`node android/interop-check.mjs`). İki düğüm aynı ağda konuşabilir.
 - **Düğüm:** kurye senaryosu, iki kuryenin aynı anda teslimi, teslim haberinin göndericiye ve diğer kuryeye ulaşması, rastgele çerçeve dayanıklılığı ve yeniden başlatma sonrası tekrar saldırısı Kotlin'de de test edilir.
 - **Üç emülatörde uçtan uca:** `bash android/emulators.sh` üç sanal telefon açar, `bash android/emulator-test.sh` gerçek uygulamayı sanal Bluetooth (netsim) üzerinden sınar:
   1. Ali ve Bora açıkken doğrudan mesaj ulaşır.
@@ -121,7 +122,7 @@ Gerçek telefonda pil yüzdesi olarak tüketim ölçülmedi; emülatörün pili 
 `ios/` altında protokolün Swift sürümü (`KairoCore`, Swift paketi). Apple cihazlarında CryptoKit'i, diğer sistemlerde aynı arayüzlü swift-crypto'yu kullanır; bu sayede çekirdek Mac olmadan da derlenip test edilir.
 
 - Bu bilgisayarda: Windows içindeki Ubuntu'da (WSL) Swift 6.0.3, `D:\Android\swift` altında. Çalıştırma: `bash ios/test-linux.sh`.
-- 24 test geçiyor (`bash ios/test-linux.sh`): JavaScript test vektörleriyle bayt bayt aynı çıktı, JavaScript'in mühürlediği zarfı açma ve JavaScript düğümünün mesajını alma; ters yönde JavaScript, Swift düğümünün çerçevelerini okur (`node android/interop-check.mjs ios/.build/interop-from-swift.json`). Kurye, iki kuryenin aynı anda teslimi, teslim haberinin yayılması, rastgele çerçeve (Swift'te dizi taşması çökme demektir, bu yüzden her uzunluk sınanır), yeniden başlatma sonrası tekrar ve zaman damgası taşması testleri.
+- 35 test geçiyor (`bash ios/test-linux.sh`): JavaScript test vektörleriyle bayt bayt aynı çıktı, JavaScript'in mühürlediği zarfı açma ve JavaScript düğümünün mesajını alma; ters yönde JavaScript, Swift düğümünün çerçevelerini okur (`node android/interop-check.mjs ios/.build/interop-from-swift.json`). Kurye, iki kuryenin aynı anda teslimi, teslim haberinin yayılması, rastgele çerçeve (Swift'te dizi taşması çökme demektir, bu yüzden her uzunluk sınanır), yeniden başlatma sonrası tekrar ve zaman damgası taşması testleri.
 - iPhone uygulaması (`ios/App`, SwiftUI + CoreBluetooth): Android ile aynı Bluetooth düzeni, kimlik Keychain'de (yalnız bu cihaz), teslim edilenler gösterilmeden önce kaydedilir.
 - Bulut testi (`.github/workflows/ci.yml`, her gönderimde): GitHub'ın macOS makinesinde çekirdek CryptoKit ile test edilir, uygulama derlenir ve **iPhone 16 Pro ile iPad Pro simülatörlerinde** hem 24 çekirdek testi hem arayüz testleri geçer. Arayüz testi: eşleşme kodunun gösterilmesi, hatalı kodun reddi, mesajın mühürlenip kuyruğa alınması, uygulama yeniden açılınca kimliğin korunması.
 - Doğrulanmayan: iPhone'lar arası Bluetooth. iOS simülatörlerinde Bluetooth yoktur; gerçek iPhone gerekir.

@@ -1,4 +1,8 @@
-# Kurum kurulumu (pilot ve resmî kullanım)
+# Kurum kurulumu: anahtarlar, onay ve başvuru sunucusu
+
+> Kurumun günlük işi için panelli Merkez sunucusu (hesaplar, il panelleri, ÇİM, harita, yedek) ayrı bir programdır ve
+> kuruma kurulum paketiyle verilir; bu depoda yer almaz. Buradaki `kurum-cli.js sunucu`, protokolün sayfasız başvuru
+> sunucusudur: deneme ve bütünleştirme içindir.
 
 Bu belge, KairoMesh'i kendi anahtarı ve sunucusuyla işletecek kurum (il afet birimi, belediye, pilot ortağı) içindir. Özel anahtarlar kurumun bilgisayarında üretilir ve oradan çıkmaz; Kairodyne Dynamics çağrı içeriğine erişemez.
 
@@ -36,10 +40,10 @@ node src/kurum-cli.js onayla /cevrimdisi/kok /guvenli/klasor "AFAD Hatay"   # he
 KURUM_PANO_ANAHTARI='<uzun rastgele değer>' node src/kurum-cli.js sunucu /guvenli/klasor 8080
 ```
 
-- Çağrılar `/guvenli/klasor/cagrilar.jsonl` dosyasına eklenir; sunucu yeniden başlarsa geri yüklenir. Saklama süresi ve silme kurumun KVKK politikasına göre ayrıca uygulanır.
-- Pano: `https://acil.kurum.gov.tr/pano` (`Authorization: Bearer <pano anahtarı>` ya da `?t=<pano anahtarı>`). Çağrılar aciliyete, sonra zamana göre sıralıdır; 15 saniyede bir yenilenir.
-- Duyuru yayımlama: `POST /v1/duyuru` (pano anahtarıyla), gövdede en çok 600 baytlık metin. Duyuru kurumun imza anahtarıyla imzalanır, 12 saat geçerlidir.
-- Telefonların kullandığı uçlar herkese açıktır: `POST /v1/acil` (zarf yükleme) ve `GET /v1/duyuru`. Zarf iş kanıtı taşımıyorsa, kuruma ait değilse, değiştirilmişse ya da bir günden eskiyse reddedilir.
+- Çağrılar `/guvenli/klasor/cagrilar.jsonl` dosyasına eklenir; sunucu yeniden başlarsa geri yüklenir. Makbuz, çağrı diske kesin yazıldıktan sonra verilir. Çağrılar `KURUM_SAKLAMA_GUN` (30) gün sonra silinir.
+- Çağrı listesi (JSON): `GET /v1/acil`, `Authorization: Bearer <anahtar>` başlığıyla. Anahtar adres çubuğunda kabul edilmez (tarayıcı geçmişine ve günlüklere sızardı).
+- Duyuru yayımlama: `POST /v1/duyuru` (aynı anahtarla), gövdede en çok 600 baytlık metin. Duyuru kurumun imza anahtarıyla imzalanır, 12 saat geçerlidir.
+- Telefonların kullandığı uçlar herkese açıktır: `POST /v1/acil` (zarf yükleme) ve `GET /v1/duyuru`. Zarf iş kanıtı taşımıyorsa, kuruma ait değilse ya da değiştirilmişse reddedilir. Saati tutmayan zarf reddedilmez, işaretlenir.
 
 Sistem hizmeti olarak çalıştırmak için (systemd):
 
@@ -53,10 +57,10 @@ User=kairo
 
 ## 3. Telefonlara dağıtım
 
-- Kurum adına derlenen uygulamada kurum kodu gömülü gelir. Pilotta kod, uygulamanın **Ayarlar → Kurum kodu** alanına yapıştırılır.
+- Kurum adına derlenen uygulamada kurum kodu gömülü gelir. Uygulamada kod girme alanı yoktur: kullanıcı başka bir koda kandırılamaz.
 - Kod beş parçadır: mühür anahtarı, imza anahtarı, sunucu adresi, kurum adı ve kök imzası. Kodun kendisi gizli değildir; gizli olan, sunucudaki `kurum-anahtar.json` dosyası ve kök anahtardır.
 - Kod yalnızca kurumun resmî kanallarından (resmî site, e-Devlet, SMS kısa numarası) duyurulmalıdır. Kök onayı sahte kodu reddeder, ama kullanıcıları da sahte uygulamalara karşı uyarmak gerekir.
 
 ## 4. Doğrulama
 
-Kurulumdan sonra bir telefonda acil çağrı gönderilir. Telefonun interneti varsa çağrı birkaç saniye içinde panoda görünür, telefonda "Kurum çağrınızı aldı" yazar. İnternetsiz telefondan gönderilen çağrı, internetli bir telefonla karşılaşınca panoya düşer.
+Kurulumdan sonra bir telefonda acil çağrı gönderilir. Telefonun interneti varsa çağrı birkaç saniye içinde listede görünür, telefonda "Kurum çağrınızı aldı" yazar. İnternetsiz telefondan gönderilen çağrı, internetli bir telefonla karşılaşınca listeye düşer.

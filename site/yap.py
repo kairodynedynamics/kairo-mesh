@@ -46,7 +46,7 @@ SAYFALAR = [
     ("acil-aktarim", "Acil aktarım", "Acil aktarım: şebekesiz telefondan kuruma — KairoMesh",
      "Yardım çağrısı kurum anahtarına mühürlenir, çevredeki telefonlarca taşınır ve internete ulaşan ilk telefon tarafından arka planda afet birimine iletilir."),
     ("dogrulama", "Doğrulama", "Ölçümler ve testler — KairoMesh",
-     "Simülasyon yöntemi ve sonuçları, parçalı aktarım ölçümleri, Türkçe yardım mesajı anlamlandırma taban çizgisi, saldırı testleri ve platform testleri."),
+     "Simülasyon yöntemi ve sonuçları, parçalı aktarım ölçümleri, saldırı testleri ve platform testleri."),
     ("kurumlar", "Kurumlar için", "Kurumlar için: lisans ve pilot — KairoMesh",
      "Kamu kurumları, belediyeler, arama-kurtarma kuruluşları ve operatörler için lisans modeli, pilot süreci ve kamu taahhütleri."),
     ("simulasyon", "Simülasyon", "Deprem simülasyonu — KairoMesh",
@@ -201,23 +201,6 @@ setTimeout(function(){{if(!window.kairoHareket)k.classList.remove('js');}},3000)
 """
 
 
-def triyaj_tablosu():
-    """Kural taban çizgisi ve model ölçümü (triyaj/model/kural-*.json, olcum.json) -> HTML tablo."""
-    m = URUN / "triyaj" / "model"
-    y = lambda x: "%" + f"{100 * x:.1f}".replace(".", ",")  # noqa: E731
-    satirlar = []
-    for ad, dosya, anahtar in (("Görülmemiş ifadeler", "test", "test"), ("En ağır yazım bozukluğu", "test_agir_gurultu", "agir")):
-        k = json.loads((m / f"kural-{dosya}.json").read_text(encoding="utf-8"))
-        satirlar.append((f"Kural tabanlı — {ad} ({k['ornek']:,})".replace(",", "."), k, False))
-        if (m / "olcum.json").exists():
-            o = json.loads((m / "olcum.json").read_text(encoding="utf-8"))[anahtar]
-            satirlar.append((f"Telefondaki model — {ad}", o, True))
-    alan = [("tur", "Olay türü"), ("aciliyet", "Aciliyet"), ("acil_kacirma", "Hayati çağrıyı kaçırma"), ("kisi", "Kişi sayısı"), ("il", "İl"), ("ilce", "İlçe")]
-    return ('<div class="tablo"><table><thead><tr><th>Yöntem ve test kümesi</th>' + "".join(f"<th>{b}</th>" for _, b in alan) + "</tr></thead><tbody>"
-            + "".join(("<tr class=\"vurgu\">" if v else "<tr>") + f"<td>{html.escape(a)}</td>" + "".join(f"<td>{y(d[k])}</td>" for k, _ in alan) + "</tr>" for a, d, v in satirlar)
-            + "</tbody></table></div>")
-
-
 def derle():
     if CIKTI.exists():
         shutil.rmtree(CIKTI)
@@ -227,17 +210,12 @@ def derle():
         if "<!--AFET_TABLO-->" in govde:  # deprem simülasyonu rakamları yalnız sim/rapor.js'ten gelir
             govde = govde.replace("<!--AFET_TABLO-->", subprocess.run(["node", str(URUN / "sim" / "rapor.js"), "html"],
                                   capture_output=True, text=True, encoding="utf-8", check=True).stdout)
-        govde = govde.replace("<!--TRIYAJ_TABLO-->", triyaj_tablosu()) if "<!--TRIYAJ_TABLO-->" in govde else govde
         if "<!--AFET_GRAFIK-->" in govde:
             govde = govde.replace("<!--AFET_GRAFIK-->", subprocess.run(["node", str(URUN / "sim" / "rapor.js"), "grafik"],
                                   capture_output=True, text=True, encoding="utf-8", check=True).stdout)
-        if "<!--TRIYAJ_SAYI:" in govde:  # <!--TRIYAJ_SAYI:test.tur--> -> %64,8 (olcum.json'dan)
-            o = json.loads((URUN / "triyaj" / "model" / "olcum.json").read_text(encoding="utf-8"))
-            govde = re.sub(r"<!--TRIYAJ_SAYI:(\w+)\.(\w+)-->",
-                           lambda m: "%" + f"{100 * o[m[1]][m[2]]:.1f}".replace(".", ","), govde)
         (CIKTI / f"{dosya}.html").write_text(sar(dosya, baslik, aciklama, govde), encoding="utf-8")
     # basın formunun gönderimden sonra açtığı sayfa: menüde, site haritasında ve arama bildirimlerinde yok
-    (CIKTI / "basin-tesekkur.html").write_text(sar("basin-tesekkur", "Teşekkürler — Kairodyne Dynamics", "Basın talebiniz alındı.",
+    (CIKTI / "basin-tesekkur.html").write_text(sar("basin-tesekkur", "Teşekkürler — Kairodyne Dynamics", "Mesajınız alındı.",
         '<section class="bolum ilk"><div class="sar"><span class="etiket">Basın</span><h1>Teşekkürler. <span class="soluk">Talebiniz alındı.</span></h1>'
         '<p class="lede">En kısa sürede size döneceğiz.</p><div class="dugmeler"><a class="dugme hayalet" href="basin.html">Basın odasına dön</a></div></div></section>'),
         encoding="utf-8")
@@ -286,9 +264,9 @@ def operator_yonlendirme(ad="operator"):
         return ""
     adres = adres_dosyasi.read_text(encoding="utf-8").strip().rstrip("/")
     assert re.fullmatch(r"https://[a-z0-9.-]+(:[0-9]+)?", adres), adres
-    # "/<ad>" itself opens the sign-in page (proxied, never redirected: Netlify ignores the trailing slash when
-    # matching, so a /x -> /x/ redirect loops); the server accepts paths with or without the prefix
-    return (f'[[redirects]]\n  from = "/{ad}"\n  to = "{adres}/"\n  status = 200\n  force = true\n\n'
+    # "/<ad>" itself goes to the sign-in page by name (Netlify ignores the trailing slash when matching, so a
+    # /x -> /x/ redirect loops, and the pages' relative addresses need the folder in the path)
+    return (f'[[redirects]]\n  from = "/{ad}"\n  to = "/{ad}/giris"\n  status = 302\n  force = true\n\n'
             f'[[redirects]]\n  from = "/{ad}/*"\n  to = "{adres}/:splat"\n  status = 200\n  force = true\n\n')
 
 

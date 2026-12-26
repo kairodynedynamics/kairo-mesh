@@ -64,12 +64,13 @@ Mühürlü zarf standart Noise X mesajıdır: `Noise_X_25519_ChaChaPoly_SHA256` 
 | Çalışan düğüm: çerçeve formatı, mühürlü zarf, kurye devri, teslim makbuzu (`src/node.js`, `src/crypto.js`) | Var, test edildi |
 | Yerel ağ üzerinden sohbet (`src/cli.js`, UDP çoklu yayın) | Var, iki süreçle denendi |
 | Canlı Noise oturumu, ön anahtarlı ileri gizlilik | Yok (yol haritası) |
-| BLE / Wi-Fi Aware taşıması, iOS/Android SDK | Yok (yol haritası) |
+| Bluetooth taşıması, Android ve iOS uygulaması, gömülebilir kütüphane | Var; gerçek telefonlarda ölçülmedi |
+| Wi-Fi Aware taşıması | Yok (yol haritası) |
 | Gerçek telefonlarla saha testi | Yok |
 | Bağımsız güvenlik denetimi | Yok |
 
 ## Kurucuya bırakılan teknik kararlar (benim tercihlerim)
 
-- Çekirdek dil: şimdilik bağımsız Node.js (bu makinede Rust yok). Mobil SDK için çekirdeğin Rust'a taşınıp Swift/Kotlin bağlamalarıyla sunulması öneririm.
+- Çekirdek dil: JavaScript, Kotlin ve Swift'te bayt bayt aynı üç uygulama; her biri kendi platformunda dış bağımlılık istemez.
 - Lisans: KairoMesh Kaynak Erişim Lisansı (kaynak incelemeye açık, kullanım izne bağlı) + kurum ve SDK lisansı. 1 Aralık 2026'ya kadar AGPL-3.0 idi.
 - İkinci taşıma: BLE'den sonra Wi-Fi Aware / Multipeer.

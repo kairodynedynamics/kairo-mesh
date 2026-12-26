@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { createIdentity, seal, sha256, recipientTag } from '../src/crypto.js';
+import { createIdentity, seal, sha256, recipientTag, recognitionKey, addWork } from '../src/crypto.js';
 import { createNode } from '../src/node.js';
 import { encoder, decoder } from '../src/fountain.js';
-import { EPOCH_MS } from '../src/ids.js';
+import { EPOCH_MS, ephemeralId } from '../src/ids.js';
 
 const SYM = 400, T0 = 1_800_000_000_000;
 
@@ -109,6 +109,29 @@ test('flooding: open transfers from strangers cannot block a new one', () => {
   const env = seal(createIdentity(), createIdentity().pub, Buffer.from('late arrival'));
   for (const f of dataFrames(randomBytes(8), b.eid(), env, randomBytes(16))) b.node.receive(f);
   assert.equal(b.node.carrying, 1);
+});
+
+test('flooding: free frames with the authority tag push out neither a contact transfer nor a real emergency', () => {
+  // anyone can compute the authority's tag; the proof of work is checked only once a transfer is complete
+  const kurum = createIdentity(), bora = createIdentity(), gelen = [], out = [];
+  const node = createNode({ identity: createIdentity(), contacts: new Map([['bora', bora.pub]]), authority: kurum.pub,
+    send: (f) => out.push(f), onMessage: (_, t) => gelen.push(t) });
+  node.tick();
+  const eid = out.find((f) => f[0] === 1).subarray(1, 9), boraEid = ephemeralId(recognitionKey(bora.pub));
+  const cop = (n) => { for (let i = 0; i < n; i++) {
+    const f = dataFrames(randomBytes(8), eid, randomBytes(3000), randomBytes(16))[0];
+    recipientTag(kurum.pub, Date.now()).copy(f, 25); node.receive(f);
+  } };
+  const t = Buffer.alloc(8); t.writeBigUInt64BE(BigInt(Date.now()));
+  const mesaj = dataFrames(boraEid, eid, seal(bora, node.pub, Buffer.concat([randomBytes(16), t, Buffer.from('merhaba '.repeat(300))])), recipientTag(node.pub, Date.now()));
+  const acil = dataFrames(randomBytes(8), eid, addWork(seal(createIdentity(), kurum.pub, Buffer.concat([randomBytes(16), t, Buffer.from('{"tur":"enkaz"}'.repeat(40))]))), recipientTag(kurum.pub, Date.now()));
+  mesaj.slice(0, 3).forEach((f) => node.receive(f));
+  acil.slice(0, 2).forEach((f) => node.receive(f));
+  cop(200);
+  mesaj.slice(3).forEach((f) => node.receive(f));
+  acil.slice(2).forEach((f) => node.receive(f));
+  assert.equal(gelen.length, 1, "the contact's message arrived");
+  assert.equal(node.acilYuk, 1, 'and the emergency is carried');
 });
 
 test('amplification: forged frames cannot make a node transmit without bound', () => {

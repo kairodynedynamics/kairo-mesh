@@ -1,5 +1,10 @@
 [
  {
+  "tarih": "2026-12-26",
+  "baslik": "0.9.0: tek ekran ve başka uygulamalara gömülebilen kütüphane",
+  "metin": "Uygulamanın ağ kısmı Android ve iOS için ayrı birer kütüphane oldu; mevcut bir afet uygulaması kendi ekranını koruyarak KairoMesh'i içine alabiliyor. Kendi uygulamamız da aynı kütüphaneyi kullanıyor. Ekran sadeleşti: ne olduğunu seçin ya da yazın, gönderin. Çağrı yola çıkınca dört adım görünüyor: çağrı yolda, kurum aldı, ekip yolda, ekip arıyor. Kurumun yanıtı da çağrı gibi telefondan telefona geri taşınıyor. Kütüphanenin gerçek telefonlarda ve üçüncü taraf bir uygulamada denenmesi sırada."
+ },
+ {
   "tarih": "2026-11-30",
   "baslik": "0.7.0: uzun menzil ve kilitli ekranda taşıma",
   "metin": "Android uygulaması artık en yüksek verici gücünde yayın yapıyor ve destekleyen telefonlarda Bluetooth 5 uzun menzil kipini (Coded PHY) kendiliğinden kullanıyor. Android telefonlar ayrıca, ekranı kilitli ya da uygulaması iOS tarafından kapatılmış iPhone'ları uyandıran bir işaret yayımlıyor; iPhone bu işareti duyunca uyanıp yardım çağrılarını taşıyor. Bütün alışveriş eskisi gibi mühürlü: çağrıyı yalnızca kurum açabilir. Bu özellikler henüz gerçek cihazlarla ölçülmedi; menzil rakamları saha tatbikatından sonra yayımlanacak."
@@ -46,11 +51,6 @@
  },
  {
   "tarih": "2026-11-16",
-  "baslik": "Telefonda Türkçe yardım mesajı anlamlandırma",
-  "metin": "Çağrıyı yazan kişi dokunmadan yalnızca yazabiliyor, örneğin 'antakya ürgenpaşa mh enkazdayız 3 kişi bebek var'. Telefondaki model (3,4 MB, internet gerekmez) metinden olay türünü, kişi sayısını, il, ilçe, mahalle ve sokağı, yanındakileri çıkarıyor. Eğitimde hiç geçmeyen ifadelerde olay türü doğruluğu %64,8 (kural tabanlı yöntem %39,5), il %96,7, kişi sayısı %91,2. Model hayati çağrıların bir kısmını düşük sınıfladığı için acil ekranından yazıyla gelen her çağrı en az 'acil' gönderiliyor; bu kuralla hayati çağrı kaçırma %0. Android ve iOS'ta aynı sonucu verdiği testle doğrulanıyor."
- },
- {
-  "tarih": "2026-11-16",
   "baslik": "Kurum onaylayana kadar çağrı telefonda saklanıyor",
   "metin": "Uygulama kapanır ya da telefon yeniden başlarsa, kurumun henüz almadığı çağrı yeniden gönderiliyor. Kurum aynı çağrıyı iki kez alabilir; çift kayıt, kaybolan çağrıdan ucuzdur."
  },
@@ -83,11 +83,6 @@
   "tarih": "2026-11-16",
   "baslik": "Şifreleme standart Noise X'e geçti",
   "metin": "Mesaj zarfı artık Noise_X_25519_ChaChaPoly_SHA256 kalıbının birebir aynısı. Android, iOS ve referans uygulama, bağımsız bir Noise kütüphanesinin yayımladığı test vektörünü bayt bayt üretiyor."
- },
- {
-  "tarih": "2026-11-16",
-  "baslik": "Türkçe yardım mesajı veri seti: 1 milyon örnek",
-  "metin": "Telefon yazımını taklit eden (aksansız, bozuk, kısaltmalı) yardım mesajları ve yapılandırılmış karşılıkları. Kural tabanlı yöntem türü %80,5 doğru buluyor, hayati çağrıların %5,4'ünü kaçırıyor; telefonda çalışacak model bu çıtayı geçmeli."
  },
  {
   "tarih": "2026-11-12",

@@ -1,6 +1,6 @@
-// Licence for a central server: who runs it, how many city panels it may open, until when. Signed by Kairodyne
-// Dynamics' licence key; the server checks the signature against the public halves below and refuses to open more
-// panels than bought (src/kurum.js). Calls themselves never depend on a licence: an expired licence closes no
+// Licence for a central server: who runs it, how many province panels (accounts limited to a set of
+// provinces) it may open, until when. Signed by Kairodyne Dynamics' licence key; the authority's server checks the
+// signature against the public halves below and refuses to open more panels than bought. Calls themselves never depend on a licence: an expired licence closes no
 // emergency path, it only stops new panels from being opened.
 //
 // Text form: base64(JSON {kurum, panel, bitis: "YYYY-MM-DD", no}) + ";" + base64(Ed25519 signature)

@@ -11,7 +11,7 @@ For natural disasters that take the network down. Not for everyday emergencies: 
 [![Live demo](https://img.shields.io/badge/live_demo-run_the_simulation-2da77a?style=for-the-badge)](https://kairodynedynamics.com/simulasyon.html)
 
 ![status](https://img.shields.io/badge/status-research_prototype-f2b134)
-![tests](https://img.shields.io/badge/tests-117_passing-2da77a)
+![tests](https://img.shields.io/badge/tests-166_passing-2da77a)
 ![dependencies](https://img.shields.io/badge/dependencies-0-2da77a)
 ![node](https://img.shields.io/badge/node-24-8b949e)
 ![licence](https://img.shields.io/badge/licence-source--available-8b949e)
@@ -77,7 +77,7 @@ Tag `T` changes daily and only the recipient's contacts can compute it. A strang
 Node 24, no dependencies.
 
 ```bash
-npm test          # 54 tests
+npm test          # 85 tests
 npm run bench     # the measurement tables (a few minutes)
 node src/cli.js   # chat over the local network
 ```
@@ -96,13 +96,14 @@ Or skip the install and [run the simulation in your browser](https://kairodynedy
 | ✅ | Working node that chats over a local network |
 | ✅ | Android app with Bluetooth LE transport, byte-compatible with the JS node; courier delivery verified on three emulators |
 | ✅ | Swift core for iOS (`ios/`), byte-compatible with the JS and Kotlin nodes |
-| ✅ | 55 tests in JS (attacks, real-world courier scenarios, Noise vector checks, emergency, announcement, authority-code and dashboard scenarios), 31 in Kotlin, 29 in Swift, 2 UI tests on iPhone and iPad |
+| ✅ | 85 tests in JS (attacks, real-world courier scenarios, Noise vector checks, emergency, answers, announcement and authority-code scenarios), 46 in Kotlin, 35 in Swift, 2 UI tests on iPhone and iPad |
+| ✅ | Embeddable library for Android (`android/kairomesh`, 0.2 MB) and iOS (`KairoMeshKit`): an existing app keeps its own screen and gets the whole mesh; our app uses the same public API. Embedding it needs a commercial licence; not yet tried in a third-party app or on real phones |
+| ✅ | The authority's answers ("team on its way", "team searching", a message) travel back through the mesh, sealed to the caller |
 | ✅ | Authority codes must be approved by a root key built into the app: a fake "new AFAD code" cannot redirect calls and locations ([setup](docs/07-kurum-kurulumu.md), Turkish) |
-| ✅ | Emergency call screens on Android and iOS: tap the situation or just type it; GPS added; the call is kept until the authority confirms it |
-| 🟨 | On-device Turkish triage (`triyaj/`): a character model for addresses (3.4 MB) and a Turkish ELECTRA encoder for the message-level decisions (23.5 MB, int8), both run offline on the phone. On phrasings it never saw the encoder ranks about 3% of life-threatening calls too low, so a typed call is never sent below urgency 2 ([measurements](triyaj/README.md), Turkish) |
+| ✅ | Emergency call screens on Android and iOS: one screen, one main button: tap the situation or type it; GPS added; the call is kept until the authority confirms it |
 | ✅ | Emergency relay on all three nodes: reports sealed to an authority key, carried by any phone, uploaded in the background by whichever phone has internet; the authority's receipt returns through the mesh. Proof of work and a quota bound forged emergency mail ([design](docs/05-acil-aktarim.md), Turkish) |
 | ✅ | Authority announcements: Ed25519-signed, brought into the mesh by phones with internet, verified and passed on by every phone |
-| ✅ | Authority server: reports log, dispatcher dashboard behind a token, announcement endpoints (`src/kurum.js`) |
+| ✅ | Reference authority server: reports log behind a token, announcement and answer endpoints (`src/kurum.js`) |
 | ✅ | Earthquake scenario simulation on the product's own node code (`sim/afet.js`): with the app on 10% of phones, 53% of calls from under the rubble reach the authority within 3 hours (today: 0%); [results](docs/06-deprem-simulasyonu.md), Turkish |
 | ✅ | Battery-aware courier duty: below 10% battery or in power-saving mode a phone carries only its own mail (low battery verified on Android emulators) |
 | ✅ | iOS app (SwiftUI + CoreBluetooth): builds and passes core and UI tests on iPhone and iPad simulators in CI; privacy manifest and encryption declaration for the App Store |
@@ -120,9 +121,8 @@ Or skip the install and [run the simulation in your browser](https://kairodynedy
 | Folder | What | Run |
 |---|---|---|
 | `src/` | JS reference node, crypto, fountain codec, authority server and CLI | `npm test` · `node src/kurum-cli.js` |
-| `android/` | Android app and Kotlin core | `./gradlew testDebugUnitTest` · `bash android/acil-emulator-test.sh` |
-| `ios/` | iOS app and Swift core (`KairoCore`) | `swift test` · `bash ios/test-linux.sh` |
-| `triyaj/` | Triage model: data generator, training, measurement, phone export | `bash triyaj/calistir.sh hepsi` |
+| `android/` | Embeddable library with the Kotlin core (`kairomesh`), our app (`app`) | `./gradlew testDebugUnitTest` · `bash android/acil-emulator-test.sh` |
+| `ios/` | Embeddable library (`KairoMeshKit`), Swift core (`KairoCore`), our app (`App`) | `swift test` · `bash ios/test-linux.sh` |
 | `sim/` | Earthquake scenario on the product's own code | `bash sim/calistir.sh` · `node sim/rapor.js md` |
 | `site/` | kairodynedynamics.com sources; numbers are read from the measurement files | `python site/yap.py` |
 | `docs/` | Design, validation, emergency relay, earthquake simulation, authority setup (Turkish) | |
@@ -130,7 +130,7 @@ Or skip the install and [run the simulation in your browser](https://kairodynedy
 
 ## Documents
 
-In Turkish: [Bitchat research](docs/01-bitchat-arastirmasi.md) · [Design](docs/02-tasarim.md) · [Validation](docs/04-dogrulama.md) · [Emergency relay](docs/05-acil-aktarim.md) · [Earthquake simulation](docs/06-deprem-simulasyonu.md) · [Authority setup](docs/07-kurum-kurulumu.md) · [Triage model](triyaj/README.md)
+In Turkish: [Bitchat research](docs/01-bitchat-arastirmasi.md) · [Design](docs/02-tasarim.md) · [Validation](docs/04-dogrulama.md) · [Emergency relay](docs/05-acil-aktarim.md) · [Earthquake simulation](docs/06-deprem-simulasyonu.md) · [Authority setup](docs/07-kurum-kurulumu.md) · [Emergency screen](docs/08-acil-ekran.md)
 
 ## Pilot partners
 
@@ -142,7 +142,7 @@ We are looking for one disaster-response, operator or event app to field-test wi
 |---|---|
 | Protocol and encryption cores (JS, Kotlin, Swift), Android and iOS apps | Root keys and authority keys: never in any repository |
 | Reference authority server and dashboard, setup tool | Enterprise dashboard (maps, users and roles, audit log), AFAD / disaster-unit integration adapters, authority-specific builds |
-| Earthquake simulation, synthetic triage data generator, triage model and its measurements | Real help messages and their labels (personal data, KVKK) |
+| Earthquake simulation | Real help messages (personal data, KVKK) |
 | Tests, documents, website sources' numbers | Contracts and business documents |
 
 Everything a phone runs, and everything needed to check how a call is protected, can be read and audited. Security rests on keys, not on hidden code.

@@ -14,12 +14,12 @@ Her şey `D:\Kairodyne-Dynamics` altındadır. Dört ayrı git deposu vardır:
 | Klasör | Ne | Depo | Görünürlük |
 |---|---|---|---|
 | `src/` `test/` `sim/` | JS çekirdek, kurum sunucusu, testler, deprem simülasyonu | kairo-mesh | **açık** |
-| `android/` `ios/` | Uygulamalar ve Kotlin/Swift çekirdekleri | kairo-mesh | **açık** |
-| `triyaj/` | Sentetik veri üreteci, model, ölçümler, telefon ağırlıkları | kairo-mesh | **açık** |
+| `android/` `ios/` | Gömülebilir kütüphane, uygulamalar, Kotlin/Swift çekirdekleri | kairo-mesh | **açık** |
+| `triyaj/` | Araştırma, uygulamada yok | yok | yalnız bu bilgisayar |
 | `site/` | kairodynedynamics.com kaynakları | kairo-mesh | **açık** |
 | `docs/` `.github/` `.githooks/` | Belgeler, CI, koruma kancaları | kairo-mesh | **açık** |
 | `internal/` | İş planı, KOSGEB, sözleşmeler, sunum, **operatör demosu** (`internal/operator/baslat.sh`), **anahtarlar** (`internal/anahtarlar/`, o depoda da git dışı) | kairo-business | özel |
-| `kurumsal/` | Kurumsal ürün (gelişmiş pano, 112/AFAD bağdaştırıcıları) | kairo-kurumsal | özel |
+| `kurumsal/` | Kurumsal ürün (gelişmiş pano, 112/AFAD bağdaştırıcıları) ve SDK (`sdk/`: gömme paketi, kılavuzu, örnek uygulamalar, saha kiti belgesi) | kairo-kurumsal | özel |
 | `yayin/kairodynedynamics.com/` | Sitenin yayımlanan derlemesi (Netlify bu depodan yayımlar) | kairodynedynamics.com | özel |
 | `dagitim/` | Dağıtılan APK'lar | yok | yalnız bu bilgisayar |
 | `medya/` | Görseller, güvenlik çalışması, tanıtım malzemesi | yok | yalnız bu bilgisayar |
@@ -32,7 +32,6 @@ Her şey `D:\Kairodyne-Dynamics` altındadır. Dört ayrı git deposu vardır:
 - Testler, test vektörleri ve **yalnız test** kökü `test/kok-test/kok-anahtar.json`. Bu anahtar bilerek açıktır.
   Onu yalnız hata ayıklama ve demo sürümleri kabul eder. Mağaza sürümleri yalnız üretim kökünü kabul eder.
 - Demo kurumunun **açık** kodu (`android/app/build.gradle.kts` içindeki `DEMO_KURUM`). Açık anahtar ve imzadır; gizli değildir.
-- Sentetik triyaj verisi üreteci, model ağırlıkları, ölçümler.
 - Site kaynakları ve ölçüm rakamları, belgeler.
 
 ## Herkese açık depoya ASLA GİRMEZ
