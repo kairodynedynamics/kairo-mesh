@@ -6,7 +6,7 @@ Bu belge, mağaza formlarına girilecek yanıtları ve gerekçe metinlerini tek 
 
 | Derleme | Komut | Kurum | Kimin için |
 |---|---|---|---|
-| Android **demo** | `cd android && ./gradlew assembleDemo` | Gömülü operatör demosu (kairodynedynamics.com/operator) | Tanıtım, pilot görüşmeleri, el ile dağıtılan APK |
+| Android **demo** | `cd android && ./gradlew assembleDemo` | Gömülü operatör demosu | Tanıtım, pilot görüşmeleri, el ile dağıtılan APK |
 | Android **release** | `./gradlew bundleRelease` (AAB) | Yok; gerçek kurumun kök onaylı kodu sözleşmeden sonra gömülür | Play Store |
 | Android debug | `./gradlew assembleDebug` | Demo + test otomasyonu | Yalnız geliştirme ve emülatör testleri; **dağıtılmaz** |
 | iOS **demo** | CI: `KairoMesh-ios-ipa-imzasiz` (Demo yapılandırması: Release optimizasyonu, ekranda log yok) | Gömülü operatör demosu | AltStore/Sideloadly ile tanıtım |

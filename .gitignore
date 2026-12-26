@@ -27,7 +27,6 @@ GoogleService-Info.plist
 kurum-anahtar*.json
 pano-anahtari.txt
 cagrilar.jsonl
-site/operator-adres.txt
 kairo-profile.json
 
 # build output and generated files

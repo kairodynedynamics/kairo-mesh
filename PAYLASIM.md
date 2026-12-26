@@ -42,7 +42,7 @@ Her şey `D:\Kairodyne-Dynamics` altındadır. Dört ayrı git deposu vardır:
 | Android imza anahtarı ve parolaları (`*.jks`, `imza.properties`) | `internal/anahtarlar/android/` |
 | Operatör panosu anahtarı (`pano-anahtari.txt`), gelen çağrılar (`cagrilar.jsonl`) | `internal/anahtarlar/operator-demo/` |
 | API anahtarları ve belirteçler (GitHub, Hugging Face, bulut, yapay zekâ servisleri) | `.env` dosyaları (git dışı) ya da sistemin kimlik deposu (`gh auth`) |
-| Canlı tünel adresi (`*.trycloudflare.com`, `site/operator-adres.txt`) | `site/operator-adres.txt` (git dışı) |
+| Canlı tünel adresi (`*.trycloudflare.com`) | `yerel/operator/adres.txt` (git dışı) |
 | Gerçek yardım mesajları, telefon numaraları, konumlar, kişi adları (KVKK) | hiçbir depoda |
 | İş planı, bütçe, sözleşmeler, hukuk görüşleri, KOSGEB dosyaları, sunumlar | `internal/` |
 | Kurumsal ürün kodu | `kurumsal/` |

@@ -12,8 +12,6 @@ Yayın hedefleri:
 İkisinde de yalnız bu sitenin dosyaları bulunur; eski projelerin adresleri 410 (kalıcı olarak kaldırıldı) döner ve
 yayından sonra arama motorlarına IndexNow ile haber verilir.
 
-Operatör demosu: site/operator-adres.txt varsa (kurum sunucusunun tünel adresi), /operator/* oraya aktarılır;
-deneme sürümlerindeki kurum kodu https://kairodynedynamics.com/operator adresini taşır.
 """
 import argparse
 import html
@@ -214,17 +212,11 @@ def derle():
             govde = govde.replace("<!--AFET_GRAFIK-->", subprocess.run(["node", str(URUN / "sim" / "rapor.js"), "grafik"],
                                   capture_output=True, text=True, encoding="utf-8", check=True).stdout)
         (CIKTI / f"{dosya}.html").write_text(sar(dosya, baslik, aciklama, govde), encoding="utf-8")
-    # basın formunun gönderimden sonra açtığı sayfa: menüde, site haritasında ve arama bildirimlerinde yok
-    (CIKTI / "basin-tesekkur.html").write_text(sar("basin-tesekkur", "Teşekkürler — Kairodyne Dynamics", "Mesajınız alındı.",
-        '<section class="bolum ilk"><div class="sar"><span class="etiket">Basın</span><h1>Teşekkürler. <span class="soluk">Talebiniz alındı.</span></h1>'
-        '<p class="lede">En kısa sürede size döneceğiz.</p><div class="dugmeler"><a class="dugme hayalet" href="basin.html">Basın odasına dön</a></div></div></section>'),
-        encoding="utf-8")
     (CIKTI / "404.html").write_text(sar("404", "Sayfa bulunamadı — Kairodyne Dynamics", "Aradığınız sayfa bulunamadı.",
         '<section class="bolum ilk"><div class="sar"><h1>Sayfa bulunamadı</h1><p><a href="./">Ana sayfaya dönün</a>.</p></div></section>'),
         encoding="utf-8")
     shutil.copy(KOK / "stil.css", CIKTI / "stil.css")
     shutil.copytree(KOK / "statik", CIKTI, dirs_exist_ok=True)
-    shutil.copytree(KOK / "netlify", CIKTI / "netlify")  # edge functions: the press form's checks
     (CIKTI / "sim").mkdir(exist_ok=True)
     for f in ("sim.js", "rng.js"):
         shutil.copy(URUN / "src" / f, CIKTI / "sim" / f)
@@ -241,7 +233,6 @@ def derle():
         "".join(f"- [{ad}]({ALAN}/{'' if d == 'index' else d}): {ack}\n" for d, ad, _, ack in SIRKET + SAYFALAR + EK_SAYFALAR), encoding="utf-8")
     (CIKTI / "netlify.toml").write_text(
         '[build]\n  publish = "."\n\n[build.processing.html]\n  pretty_urls = true\n\n' +
-        operator_yonlendirme() +
         "".join(f'[[redirects]]\n  from = "/{e}{u}"\n  to = "/404.html"\n  status = 410\n  force = true\n\n'
                 for e in ESKI for u in ("", ".html")) +
         '[[headers]]\n  for = "/*"\n  [headers.values]\n    X-Content-Type-Options = "nosniff"\n    Referrer-Policy = "strict-origin-when-cross-origin"\n'
@@ -255,20 +246,6 @@ def derle():
         " · Kaynak kod: https://github.com/kairodynedynamics/kairo-mesh\n",
         encoding="utf-8")
     print("derlendi:", len(list(CIKTI.rglob("*"))), "dosya")
-
-
-def operator_yonlendirme(ad="operator"):
-    # /operator: sales demo (test root). The central authority has its own subdomain (internal/operator/merkez-alan.py).
-    # <ad>-adres.txt holds the server behind it: a Cloudflare tunnel today, a permanent server later.
-    adres_dosyasi = KOK / f"{ad}-adres.txt"
-    if not adres_dosyasi.exists():
-        return ""
-    adres = adres_dosyasi.read_text(encoding="utf-8").strip().rstrip("/")
-    assert re.fullmatch(r"https://[a-z0-9.-]+(:[0-9]+)?", adres), adres
-    # "/<ad>" itself goes to the sign-in page by name (Netlify ignores the trailing slash when matching, so a
-    # /x -> /x/ redirect loops, and the pages' relative addresses need the folder in the path)
-    return (f'[[redirects]]\n  from = "/{ad}"\n  to = "/{ad}/giris"\n  status = 302\n  force = true\n\n'
-            f'[[redirects]]\n  from = "/{ad}/*"\n  to = "{adres}/:splat"\n  status = 200\n  force = true\n\n')
 
 
 # IndexNow (Bing, Yandex, Seznam; Bing'in dizinini kullanan arama ve yapay zekâ araçları): anahtar dosyası sitede durur.

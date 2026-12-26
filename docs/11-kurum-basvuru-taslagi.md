@@ -18,8 +18,8 @@ Pilot kurum (AFAD il müdürlüğü, 112 merkezi veya belediye afet birimi) ile 
 > Mağaza yayınından önce bir kurumla pilot anlaşma gereklidir; uygulamaya gömülecek kurum
 > kodunu ancak yetkili bir makamın kök anahtarı onaylayabilir.
 >
-> Size bir demo göstermek ve pilot koşullarını konuşmak isteriz. Tanıtım sürümünü canlı olarak
-> kairodynedynamics.com/operator adresinden deneyebilirsiniz.
+> Size bir demo göstermek ve pilot koşullarını konuşmak isteriz. Kurum panelini
+> görüşme sırasında canlı gösterebiliriz.
 
 ## Sıkça sorulan sorular (görüşmede hazır bulunması gereken)
 

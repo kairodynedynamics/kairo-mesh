@@ -82,28 +82,41 @@
     <div>
       <span class="etiket">İletişim</span>
       <h2>Röportaj, canlı gösterim <span class="soluk">ya da tatbikat.</span></h2>
-      <p>E-posta: <b>basin@kairodynedynamics.com</b>. Formu da doldurabilirsiniz; size en kısa sürede dönelim. Bilgileriniz yalnızca bu talebe cevap vermek için kullanılır.</p>
+      <p>Basın: <b>basin@kairodynedynamics.com</b><br>Tatbikat ve gösterim: <b>iletisim@kairodynedynamics.com</b></p>
+      <p>Formu doldurursanız mailiniz kendi mail uygulamanızda hazır açılır. Bu sayfa yazdıklarınızı kaydetmez; bize yalnız gönderdiğiniz mail ulaşır.</p>
     </div>
-    <form class="kart basin-form" name="basin" method="POST" action="/basin-tesekkur" data-netlify="true" netlify-honeypot="bot-alani">
-      <input type="hidden" name="form-name" value="basin">
-      <p hidden><label>Bu alanı boş bırakın <input name="bot-alani"></label></p>
-      <!-- the field names are the labels of the notification mail; "email" also becomes its Reply-To -->
-      <input type="hidden" name="subject" data-remove-prefix value="KairoMesh sitesinden yeni mesaj">
+    <!-- no server: the sender's own mail app sends it; without script the browser does the same with plain fields -->
+    <form class="kart basin-form" name="basin" method="post" action="mailto:basin@kairodynedynamics.com" enctype="text/plain">
       <label>Ne için yazıyorsunuz?<select name="Talep" required>
-        <option value="">Seçin</option><option>Tatbikata katılmak</option><option>Haber ya da röportaj</option><option>Canlı gösterim</option><option>Diğer</option>
+        <option value="">Seçin</option><option data-kime="iletisim">Tatbikata katılmak</option><option data-kime="basin">Haber ya da röportaj</option><option data-kime="iletisim">Canlı gösterim</option><option data-kime="emre">Diğer</option>
       </select></label>
-      <label>Ad soyad<input name="Ad soyad" required autocomplete="name"></label>
-      <label>Kurum, yayın ya da ekip<input name="Kurum veya ekip" required autocomplete="organization"></label>
-      <label>E-posta<input name="email" type="email" required maxlength="254" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" title="ornek@kurum.com gibi, size dönebileceğimiz bir adres" autocomplete="email"></label>
-      <label>Mesaj<textarea name="Mesaj" rows="4" required maxlength="5000"></textarea></label>
-      <button class="dugme birincil" type="submit">Gönder</button>
+      <label>Ad soyad<input name="Ad soyad" required maxlength="100" autocomplete="name"></label>
+      <label>Kurum, yayın ya da ekip<input name="Kurum veya ekip" required maxlength="150" autocomplete="organization"></label>
+      <label>Mesaj<textarea name="Mesaj" rows="4" required maxlength="1200"></textarea></label>
+      <div class="dugmeler"><button class="dugme birincil" type="submit">Mail uygulamamda aç</button><button class="dugme hayalet" type="button" id="kopyala">Metni kopyala</button></div>
+      <p role="status" id="basin-durum">Mailiniz hazır yazılmış olarak açılır; göndermek için orada "Gönder"e basın.</p>
     </form>
   </div>
 </section>
 <script>
 (() => {
-  const f = document.forms.basin, al = (ad) => f.elements[ad].value.trim();
-  f.addEventListener('submit', () => { f.elements.subject.value = `${al('Talep')}: ${al('Ad soyad')} (${al('Kurum veya ekip')})`; });
+  const f = document.forms.basin, durum = document.getElementById('basin-durum');
+  const adres = () => `${f.elements.Talep.selectedOptions[0].dataset.kime}@kairodynedynamics.com`; // each request to its own address
+  const al = (ad) => f.elements[ad].value.trim();
+  const konu = () => `${al('Talep')}: ${al('Ad soyad')} (${al('Kurum veya ekip')})`;
+  const metin = () => ['Talep', 'Ad soyad', 'Kurum veya ekip'].map((ad) => `${ad}: ${al(ad)}`).join('\r\n') + `\r\n\r\n${al('Mesaj').replace(/\r?\n/g, '\r\n')}`;
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    location.href = `mailto:${adres()}?subject=${encodeURIComponent(konu())}&body=${encodeURIComponent(metin())}`;
+    durum.textContent = `Mail uygulamanız açılmadıysa "Metni kopyala"ya basıp ${adres()} adresine gönderin.`;
+  });
+  document.getElementById('kopyala').addEventListener('click', async () => {
+    if (!f.reportValidity()) return;
+    try {
+      await navigator.clipboard.writeText(`${konu()}\r\n\r\n${metin()}`);
+      durum.textContent = `Kopyalandı. ${adres()} adresine yapıştırıp gönderin.`;
+    } catch { durum.textContent = `Kopyalanamadı. ${adres()} adresine kendiniz yazabilirsiniz.`; }
+  });
   document.querySelector('[data-talep]').addEventListener('click', (e) => { f.elements.Talep.value = e.currentTarget.dataset.talep; });
 })();
 </script>
