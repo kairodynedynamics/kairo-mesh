@@ -516,7 +516,8 @@ nav.ana a[aria-current="page"], .ust.koyu nav.ana a[aria-current="page"] { color
 .basin-gorseller span { font-size: 13px; text-align: center; }
 .basin-form { display: grid; gap: 14px; }
 .basin-form label { display: grid; gap: 6px; font-size: 13.5px; color: var(--soluk); }
-.basin-form input, .basin-form textarea { font: inherit; color: var(--metin); background: rgba(255,255,255,.04); border: 1px solid var(--cizgi2);
+.basin-form input, .basin-form select, .basin-form textarea { font: inherit; color: var(--metin); background: rgba(255,255,255,.04); border: 1px solid var(--cizgi2);
   border-radius: 12px; padding: 11px 14px; min-height: 44px; }
-.basin-form input:focus, .basin-form textarea:focus { outline: 2px solid var(--vurgu); outline-offset: 1px; border-color: transparent; }
+.basin-form input:focus, .basin-form select:focus, .basin-form textarea:focus { outline: 2px solid var(--vurgu); outline-offset: 1px; border-color: transparent; }
+.basin-form select { color-scheme: dark; } .basin-form option { background: #12171A; }
 .basin-form button { justify-self: start; cursor: pointer; }
