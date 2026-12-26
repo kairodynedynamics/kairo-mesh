@@ -94,8 +94,8 @@
       </select></label>
       <label>Ad soyad<input name="Ad soyad" required autocomplete="name"></label>
       <label>Kurum, yayın ya da ekip<input name="Kurum veya ekip" required autocomplete="organization"></label>
-      <label>E-posta<input name="email" type="email" required autocomplete="email"></label>
-      <label>Mesaj<textarea name="Mesaj" rows="4" required></textarea></label>
+      <label>E-posta<input name="email" type="email" required maxlength="254" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" title="ornek@kurum.com gibi, size dönebileceğimiz bir adres" autocomplete="email"></label>
+      <label>Mesaj<textarea name="Mesaj" rows="4" required maxlength="5000"></textarea></label>
       <button class="dugme birincil" type="submit">Gönder</button>
     </form>
   </div>

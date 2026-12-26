@@ -224,6 +224,7 @@ def derle():
         encoding="utf-8")
     shutil.copy(KOK / "stil.css", CIKTI / "stil.css")
     shutil.copytree(KOK / "statik", CIKTI, dirs_exist_ok=True)
+    shutil.copytree(KOK / "netlify", CIKTI / "netlify")  # edge functions: the press form's checks
     (CIKTI / "sim").mkdir(exist_ok=True)
     for f in ("sim.js", "rng.js"):
         shutil.copy(URUN / "src" / f, CIKTI / "sim" / f)
