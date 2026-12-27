@@ -67,9 +67,14 @@ struct ContentView: View {
     @FocusState private var yaziyor: Bool
     @Environment(\.scenePhase) private var faz
     @Environment(\.accessibilityReduceMotion) private var azHareket
+    @Environment(\.dynamicTypeSize) private var yaziBoyu
     private let sayac = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var d: Durum { mesh.durum }
+    /// Side by side; under each other once the text is at an accessibility size.
+    private var yanYana: AnyLayout {
+        yaziBoyu.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+    }
     private var yay: Animation? { azHareket ? nil : .spring(response: 0.32, dampingFraction: 0.72) }
     private var cagri: SonCagri? { d.cagri.flatMap { $0.gecerli() ? $0 : nil } }
     private var cagriSayfasi: Bool { d.hazirlaniyor || (cagri != nil && !formAcik) }
@@ -160,10 +165,10 @@ struct ContentView: View {
         // what the phone can reach now, as a tinted capsule
         let (yazi, renk): (String, Color) = d.internet ? ("İnternet var", Tema.yesil) : !d.bluetoothAcik ? ("Bluetooth kapalı", Tema.kirmizi)
             : d.yakin > 0 ? ("Yakında \(d.yakin) telefon", Tema.yesil) : ("Yakında telefon yok", Tema.amber)
-        return HStack {
+        return yanYana {
             Text("KairoMesh").font(.title2.weight(.bold)).fixedSize() // with large text the status wraps, never the name
                 .accessibilityAddTraits(.isHeader)
-            Spacer()
+            if !yaziBoyu.isAccessibilitySize { Spacer() }
             Text("● \(yazi)").font(.subheadline.weight(.semibold)).foregroundColor(renk)
                 .padding(.horizontal, 12).padding(.vertical, 7).background(Capsule().fill(renk.opacity(0.11)))
         }
@@ -198,7 +203,7 @@ struct ContentView: View {
             Text("Ne oldu?").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
             Text("Afette, şebeke yokken kullanın. Günlük acil durumda 112'yi arayın.").font(.callout).foregroundColor(Tema.ikincil)
         }
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: yaziBoyu.isAccessibilitySize ? 1 : 2), spacing: 8) {
             ForEach(Cagri.hayati + Cagri.ihtiyac, id: \.self) { k in durumDugmesi(k) }
         }
         TextField("Ya da yazın: Antakya Ürgenpaşa Mh., enkazdayız, 3 kişi", text: $metin, axis: .vertical)
@@ -238,9 +243,9 @@ struct ContentView: View {
 
     private var ayrinti: some View {
         kart {
-            HStack {
+            yanYana {
                 Text("Kaç kişisiniz?").font(.title3.weight(.semibold))
-                Spacer(minLength: 8)
+                if !yaziBoyu.isAccessibilitySize { Spacer(minLength: 8) }
                 // a value and a connected −/+ stepper, no keyboard needed
                 HStack(spacing: 0) {
                     adimDugmesi("−", "Bir azalt") { kisi = kisi.flatMap { $0 <= 1 ? nil : $0 - 1 } }
@@ -251,7 +256,7 @@ struct ContentView: View {
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Tema.griDolgu))
             }
             Text("Aranızda var mı?").font(.title3.weight(.semibold)).padding(.top, 4)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: yaziBoyu.isAccessibilitySize ? 200 : 96), spacing: 8)], spacing: 8) {
                 ForEach(Cagri.ozel, id: \.0) { item in
                     let secili = ozel.contains(item.0)
                     Button {
@@ -341,6 +346,7 @@ struct ContentView: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge) // four in a row; the title under them says the same in the reader's own size
         .accessibilityElement(children: .ignore).accessibilityLabel("Adım \(adim + 1) / 4: \(adlar[adim])")
     }
 
@@ -351,7 +357,7 @@ struct ContentView: View {
         let guvende = !cagriSayfasi || (basamakli(cagri) && !d.hazirlaniyor)
         let sinyal = !cagriSayfasi || !(d.hazirlaniyor || basamakli(cagri)) // else it is the main button
         if guvende || sinyal {
-            HStack(spacing: 8) {
+            yanYana {
                 if guvende {
                     // one tap: it never sends anything urgent
                     Button { hataYazisi = nil; mesh.guvendeyim() } label: { Text("✓ Güvendeyim").kalinDugme(Tema.yesilZemin, Tema.yesil) }
@@ -378,6 +384,7 @@ struct ContentView: View {
                 anaDugme(hazir ? "Çağrıyı gönder" : "Önce durumunuzu seçin", hazir ? Tema.kirmizi : Tema.cizgi, hazir ? .white : Tema.metin, gonderBas)
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2) // it never scrolls away: larger, it would cover the page
         .padding(.horizontal, 16).padding(.vertical, 10).background(Tema.kart.ignoresSafeArea(edges: .bottom))
     }
 
@@ -425,6 +432,7 @@ struct ContentView: View {
                 }.buttonStyle(BasincStil()).accessibilityIdentifier("hemenGonder").padding(.top, 14)
             }.padding(24)
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2) // both buttons stay on the screen
         .accessibilityAddTraits(.isModal)
     }
 

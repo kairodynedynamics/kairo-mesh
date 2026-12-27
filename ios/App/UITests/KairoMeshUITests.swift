@@ -6,13 +6,14 @@ final class KairoMeshUITests: XCTestCase {
     // The Bluetooth and location permission prompts belong to SpringBoard and would swallow the first taps. On a fresh
     // install both appear, one after the other; the location one says "Allow While Using App".
     // kurumYok: start as a build with no authority built in; otherwise a test authority whose address does not exist
-    private func launch(_ app: XCUIApplication, kurumYok: Bool = false) {
+    private func launch(_ app: XCUIApplication, kurumYok: Bool = false, enBuyukYazi: Bool = false) {
         // never the live demo authority: CI simulators have internet, and their calls reached its dashboard
         app.launchArguments = kurumYok ? ["-demoKurumYok"] : ["-testKurumu"]
+        if enBuyukYazi { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.buttons.matching(NSPredicate(format:
-            "label IN {'Allow', 'OK', 'İzin Ver', 'Tamam', 'Allow While Using App', 'Uygulamayı Kullanırken İzin Ver'}")).firstMatch
+            "label IN {'Allow', 'OK', 'İzin Ver', 'Tamam', 'Allow While Using App', 'Uygulamayı Kullanırken İzin Ver', 'Change to Always Allow'}")).firstMatch
         for _ in 0..<3 where allow.waitForExistence(timeout: 5) { allow.tap() }
         XCTAssertTrue(app.buttons["ana"].waitForExistence(timeout: 10), "emergency screen shown")
     }
@@ -40,14 +41,15 @@ final class KairoMeshUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "ana").matching(p).firstMatch.waitForExistence(timeout: timeout), "main button: \(yazi)")
     }
 
-    // A picture of the screen for the CI artifact, and Apple's own check of it: labels, touch areas, cut text
+    // A picture of the screen for the CI artifact, and Apple's own check of it: labels and touch areas. (Its check for cut
+    // text flags every two-line text; testLargestText takes the pictures that show whether anything is cut.)
     private func ekran(_ app: XCUIApplication, _ ad: String) throws {
         let resim = XCTAttachment(screenshot: app.screenshot())
         resim.name = ad
         resim.lifetime = .keepAlways
         add(resim)
         if #available(iOS 17.0, *) {
-            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion])
         }
     }
 
@@ -98,6 +100,24 @@ final class KairoMeshUITests: XCTestCase {
         app.buttons["ana"].tap()
         ana(app, "Sesli sinyal çal")
         XCTAssertTrue(log(app, contains: "GERI_ALINDI"))
+    }
+
+    // The largest text size: everything is reachable, and the whole call can be made
+    func testLargestText() throws {
+        let app = XCUIApplication()
+        launch(app, enBuyukYazi: true)
+        if app.buttons["duzelt"].exists || !app.buttons["tur_enkaz"].exists { throw XCTSkip("a call of another test is on the screen") }
+        try ekran(app, "5-buyuk-ust")
+        scrollTo(app.buttons["tur_gida_su"], in: app)
+        try ekran(app, "6-buyuk-orta")
+        app.buttons["tur_gida_su"].tap()
+        app.scrollViews.firstMatch.swipeUp()
+        try ekran(app, "7-buyuk-ayrinti")
+        app.buttons["ana"].tap()
+        XCTAssertTrue(app.buttons["iptal"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["hemenGonder"].isHittable, "both countdown buttons are on the screen")
+        add({ let r = XCTAttachment(screenshot: app.screenshot()); r.name = "8-buyuk-geri-sayim"; r.lifetime = .keepAlways; return r }())
+        app.buttons["iptal"].tap()
     }
 
     func testKeepsIdentityAcrossLaunches() {
