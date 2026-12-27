@@ -60,7 +60,7 @@ Android imza anahtarı `internal/anahtarlar/android/` altında durur (git'e girm
 
 ## 4. Ne zaman mağazaya?
 
-Mağazalara **kurum kodu gömülü release sürümüyle** başvurulmalıdır. Demo sürümle başvurmayın. Demo sürüm acil yardım vaat ediyor ama çağrıları gerçek bir servise değil operatör demosuna gönderiyor. App Review bunu büyük olasılıkla demo ya da yanıltıcı işlev gerekçesiyle reddeder (kılavuz 2.1 ve 2.2). Kurumsuz release sürüm de hiçbir şey göndermediği için "asgari işlevsellik" gerekçesiyle reddedilir. Kurum kodu gelene kadar:
+Mağazalara **kurum kodu gömülü release sürümüyle** başvurulmalıdır. Demo sürümle başvurmayın. Demo sürüm acil yardım vaat ediyor ama çağrıları gerçek bir servise göndermiyor (örnek kurum kodu). App Review bunu büyük olasılıkla demo ya da yanıltıcı işlev gerekçesiyle reddeder (kılavuz 2.1 ve 2.2). Kurumsuz release sürüm de hiçbir şey göndermediği için "asgari işlevsellik" gerekçesiyle reddedilir. Kurum kodu gelene kadar:
 - Android: Play Console **iç test** kanalı (100 kişiye kadar, inceleme yok) ya da imzalı demo APK.
 - iOS: **TestFlight** dış test, ya da AltStore/Sideloadly ile demo IPA.
 
