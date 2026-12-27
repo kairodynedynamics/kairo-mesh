@@ -40,13 +40,25 @@ final class KairoMeshUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "ana").matching(p).firstMatch.waitForExistence(timeout: timeout), "main button: \(yazi)")
     }
 
+    // A picture of the screen for the CI artifact, and Apple's own check of it: labels, touch areas, cut text
+    private func ekran(_ app: XCUIApplication, _ ad: String) throws {
+        let resim = XCTAttachment(screenshot: app.screenshot())
+        resim.name = ad
+        resim.lifetime = .keepAlways
+        add(resim)
+        if #available(iOS 17.0, *) {
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped])
+        }
+    }
+
     // Without an authority the call is refused and the screen says why; with the built-in one it is sealed and queued.
     // (Codes no root approved are refused in KurumKoduTests: there is no screen to enter one any more.)
-    func testEmergencyCall() {
+    func testEmergencyCall() throws {
         let app = XCUIApplication()
         launch(app, kurumYok: true)
         XCTAssertTrue(app.staticTexts["uyari"].label.contains("kurum tanımlı değil"))
         ana(app, "Önce durumunuzu seçin")
+        try ekran(app, "1-kurum-yok")
         app.buttons["tur_enkaz"].tap()
         XCTAssertEqual(app.buttons["tur_enkaz"].value as? String, "seçili")
         app.buttons["tur_enkaz"].tap() // a second tap undoes a mistaken one
@@ -60,6 +72,7 @@ final class KairoMeshUITests: XCTestCase {
         launch(app)
         if !app.buttons["tur_enkaz"].waitForExistence(timeout: 3) { return XCTFail("a new launch starts on the form") }
         app.buttons["tur_enkaz"].tap()
+        try ekran(app, "2-secili")
         // a stray tap must not send: the countdown can be cancelled, and nothing is sealed
         app.buttons["ana"].tap()
         XCTAssertTrue(app.buttons["iptal"].waitForExistence(timeout: 3))
@@ -72,6 +85,7 @@ final class KairoMeshUITests: XCTestCase {
         if izin.waitForExistence(timeout: 5) { izin.tap() } // notifications, asked after the first call
         ana(app, "Sesli sinyal çal")
         XCTAssertTrue(app.staticTexts["acilDurum"].label.hasPrefix("Çağrınız"))
+        try ekran(app, "3-yolda")
 
         // the same call after a restart; then withdrawn, and put back with one tap
         app.terminate()
@@ -80,6 +94,7 @@ final class KairoMeshUITests: XCTestCase {
         scrollTo(app.buttons["duzelt"], in: app)
         app.buttons["duzelt"].tap()
         ana(app, "Geri al")
+        try ekran(app, "4-geri-cekildi")
         app.buttons["ana"].tap()
         ana(app, "Sesli sinyal çal")
         XCTAssertTrue(log(app, contains: "GERI_ALINDI"))

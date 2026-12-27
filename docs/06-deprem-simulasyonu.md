@@ -42,7 +42,7 @@ Her satır 5 tohumun toplamıdır (5 × 30 = 150 çağrı). Hücreler, çağrıl
 ## Okuma
 
 - **Bugün:** Çekirdekteki enkaz altındaki birinin çağrısı, mobil baz istasyonu gelene kadar hiçbir yere gitmez. 12 saatte ulaşan pay yalnızca %34'tür, çünkü birçok telefonun pili o zamana kadar biter.
-- **KairoMesh:** Çağrı, enkaz başındaki gönüllülere ve oradan toplanma alanlarına, şebekeye kavuşan ilk telefona taşınır. %10 yaygınlıkta çağrıların yarısı, %20 yaygınlıkta %71'i 3 saat içinde kurumdadır.
+- **KairoMesh:** Çağrı, enkaz başındaki gönüllülere ve oradan toplanma alanlarına, şebekeye kavuşan ilk telefona taşınır. %10 yaygınlıkta çağrıların yarısı, %20 yaygınlıkta %72'si 3 saat içinde kurumdadır.
 - **3 ile 6 saat arasındaki düzlük:** Çekirdekte şebeke olmadığı sürece bazı enkazların çevresinden kimse geçmez. 8. saatte mobil baz istasyonu gelince bu çağrılar da ulaşır.
 - **Ekip ağ geçidi:** Kurtarma ekiplerinde sürekli bağlı tek bir telefon (ör. uydu terminali) ilk saatleri belirgin biçimde kısaltır: ilk 30 dakikada ulaşan pay %10'dan %25'e, 3 saatte %53'ten %70'e çıkar. Bu, 1 ve 3 saatlik sütunlarda uygulamanın nüfusun %20'sine yayılmasına yakın bir etkidir (%41'e karşı %42, %70'e karşı %72); 30 dakikada daha iyi, 12 saatte biraz geridir. Pilotta ilk önerilecek ucuz kurulum budur. Sınırı: bu simülasyonda ekipler çağrılara göre hareket etmez, enkazdan enkaza rastgele dolaşır; bu yüzden sonuç "daha hızlı kurtarma"yı değil, çağrının kuruma ulaşma süresini ölçer.
 

@@ -167,6 +167,7 @@ class MainActivity : Activity(), Dinleyici {
         val kit = d.kit
         kurumSatiri.text = if (kit != null) "SAHA KİTİ: ${kit.ad} · ${tarih(kit.bitis)} tarihine kadar. Bu cihaz çevredeki bütün çağrıları toplar" +
             (if (kit.yerelMerkez) " ve Çağrı İşlem Merkezi'ne iletir." else ".") else d.kurum?.let { "Çağrılar şu kuruma gider: $it" } ?: ""
+        kurumSatiri.visibility = if (kurumSatiri.text.isEmpty()) View.GONE else View.VISIBLE
         duyurular.text = d.duyurular.joinToString("\n\n") { "${it.metin}\n${tarih(it.zaman)}" }
         duyuruKart.visibility = if (d.duyurular.isEmpty()) View.GONE else View.VISIBLE
     }
@@ -587,7 +588,7 @@ class MainActivity : Activity(), Dinleyici {
         }
         root.addView(duyuruKart, yer(12))
 
-        kurumSatiri = yazi("", 14f, IKINCIL).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(10)) }
+        kurumSatiri = yazi("", 14f, IKINCIL).apply { gravity = Gravity.CENTER; minHeight = dp(48); setPadding(0, dp(10), 0, dp(10)) }
         root.addView(kurumSatiri, yer(12))
         // AFAD technicians only: a long press on this line takes a field-kit code (signed by the authority; a wrong
         // code changes nothing), so the same app turns a kit phone at an assembly area into a collection point

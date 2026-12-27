@@ -9,7 +9,7 @@ Bu belge, mağaza formlarına girilecek yanıtları ve gerekçe metinlerini tek 
 | Android **demo** | `cd android && ./gradlew assembleDemo` | Gömülü operatör demosu | Tanıtım, pilot görüşmeleri, el ile dağıtılan APK |
 | Android **release** | `./gradlew bundleRelease` (AAB) | Yok; gerçek kurumun kök onaylı kodu sözleşmeden sonra gömülür | Play Store |
 | Android debug | `./gradlew assembleDebug` | Demo + test otomasyonu | Yalnız geliştirme ve emülatör testleri; **dağıtılmaz** |
-| iOS **demo** | CI: `KairoMesh-ios-ipa-imzasiz` (Demo yapılandırması: Release optimizasyonu, ekranda log yok) | Gömülü operatör demosu | AltStore/Sideloadly ile tanıtım |
+| iOS **demo** | `ios` iş akışı: `KairoMesh-ios-ipa-imzasiz` (Demo yapılandırması: Release optimizasyonu, ekranda log yok) | Herkese açık örnek kurum kodu | AltStore/Sideloadly ile tanıtım |
 | iOS release | Release yapılandırması | Yok; gerçek kurumun kodu gömülür | App Store; Apple Developer hesabı gerekir |
 
 Android imza anahtarı `internal/anahtarlar/android/` altında durur (git'e girmez). Play App Signing açılınca bu anahtar **yükleme anahtarı** olur. Kaybolursa Play Console'dan sıfırlanabilir. Kaybolursa demo APK'yı güncellemek için kullanıcıların uygulamayı silip yeniden kurması gerekir.

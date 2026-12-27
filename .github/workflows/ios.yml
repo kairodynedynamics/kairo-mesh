@@ -1,15 +1,15 @@
-name: ios-havuz
-# Manual iOS build on a chosen macOS pool, for when the default pool has no capacity.
+name: ios
+# By hand, on a chosen macOS pool; by itself on the build branches (derleme-*) of the private repository, which gets Macs.
 on:
+  push: { branches: ['derleme-*'] }
   workflow_dispatch:
     inputs:
-      havuz: { description: 'runs-on label', required: true, default: macos-14 }
+      havuz: { description: 'runs-on label', required: true, default: macos-26 }
 
 jobs:
   ios:
-    # arm64 pool; the Intel pool cancelled jobs mid-step (being retired). The app is built and uploaded
-    # before the slow simulator tests, so a cut-off run still leaves a downloadable build.
-    runs-on: ${{ inputs.havuz }}
+    # The app is built and uploaded before the slow simulator tests, so a cut-off run still leaves a downloadable build.
+    runs-on: ${{ inputs.havuz || 'macos-26' }}
     timeout-minutes: 75
     defaults: { run: { working-directory: ios } }
     steps:
@@ -35,22 +35,29 @@ jobs:
           cd ../.build/dd/Build/Products/Debug-iphonesimulator && ditto -c -k --keepParent KairoMesh.app ../../../../KairoMesh-simulator.zip
       - uses: actions/upload-artifact@v7
         with: { name: KairoMesh-ios-simulator, path: ios/.build/KairoMesh-simulator.zip }
-      - name: Build an unsigned iPhone IPA (sideload with AltStore/Sideloadly, which sign it with the user's Apple ID)
+      - name: Build the unsigned demo IPA (Demo configuration; sideload with AltStore/Sideloadly, which sign it with the user's Apple ID)
         working-directory: ios/App
         run: |
           set -o pipefail
-          xcodebuild build -project KairoMesh.xcodeproj -scheme KairoMesh -configuration Debug -sdk iphoneos             -destination 'generic/platform=iOS' -derivedDataPath ../.build/dd-cihaz             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -3
-          cd ../.build && rm -rf Payload && mkdir Payload && cp -R dd-cihaz/Build/Products/Debug-iphoneos/KairoMesh.app Payload/
+          xcodebuild build -project KairoMesh.xcodeproj -scheme KairoMesh -configuration Demo -sdk iphoneos             -destination 'generic/platform=iOS' -derivedDataPath ../.build/dd-cihaz             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -3
+          cd ../.build && rm -rf Payload && mkdir Payload && cp -R dd-cihaz/Build/Products/Demo-iphoneos/KairoMesh.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload KairoMesh-imzasiz.ipa && ls -l KairoMesh-imzasiz.ipa
       - uses: actions/upload-artifact@v7
         with: { name: KairoMesh-ios-ipa-imzasiz, path: ios/.build/KairoMesh-imzasiz.ipa }
       - name: Build and test on both simulators
         working-directory: ios/App
         run: |
+          set -o pipefail
           xcodebuild test -project KairoMesh.xcodeproj -scheme KairoMesh \
             -destination "id=${{ steps.sims.outputs.iphone }}" -destination "id=${{ steps.sims.outputs.ipad }}" \
             -resultBundlePath ../.build/results.xcresult | tail -60
           exit ${PIPESTATUS[0]}
+      - name: Screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path .build/results.xcresult --output-path .build/ekranlar
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: ios-ekranlar, path: ios/.build/ekranlar, if-no-files-found: ignore }
       - name: Failure details
         if: failure()
         run: |
