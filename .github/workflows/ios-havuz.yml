@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 75
     defaults: { run: { working-directory: ios } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Core on macOS (CryptoKit)
         run: swift test
       - name: "Interop: JavaScript reads the Swift node's frames"
@@ -33,7 +33,7 @@ jobs:
           xcodebuild build -project KairoMesh.xcodeproj -scheme KairoMesh -configuration Debug -sdk iphonesimulator \
             -derivedDataPath ../.build/dd | tail -3
           cd ../.build/dd/Build/Products/Debug-iphonesimulator && ditto -c -k --keepParent KairoMesh.app ../../../../KairoMesh-simulator.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: KairoMesh-ios-simulator, path: ios/.build/KairoMesh-simulator.zip }
       - name: Build an unsigned iPhone IPA (sideload with AltStore/Sideloadly, which sign it with the user's Apple ID)
         working-directory: ios/App
@@ -42,7 +42,7 @@ jobs:
           xcodebuild build -project KairoMesh.xcodeproj -scheme KairoMesh -configuration Debug -sdk iphoneos             -destination 'generic/platform=iOS' -derivedDataPath ../.build/dd-cihaz             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -3
           cd ../.build && rm -rf Payload && mkdir Payload && cp -R dd-cihaz/Build/Products/Debug-iphoneos/KairoMesh.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload KairoMesh-imzasiz.ipa && ls -l KairoMesh-imzasiz.ipa
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: KairoMesh-ios-ipa-imzasiz, path: ios/.build/KairoMesh-imzasiz.ipa }
       - name: Build and test on both simulators
         working-directory: ios/App
@@ -66,6 +66,6 @@ jobs:
           for n in json.load(open('.build/tests.json')).get('testNodes', []):
               walk(n, '')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: ios-test-results, path: ios/.build/results.xcresult, if-no-files-found: ignore }

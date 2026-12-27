@@ -177,14 +177,8 @@ export function raporTemizle(r) {
     // the sending phone: model, system, app version, battery (a rescuer needs to know a phone may die soon)
     cihaz: ALT(r.cihaz, (c) => ({ model: METIN(c.model, 64), sistem: METIN(c.sistem, 32), uygulama: METIN(c.uygulama, 16),
       pil: SAYI(c.pil, 0, 100), sarj: typeof c.sarj === 'boolean' ? c.sarj : undefined })),
-    // what the caller tapped, and what the phone's model read from the text (shown side by side to the dispatcher)
+    // what the caller tapped
     secim: ALT(r.secim, (s) => ({ tur: METIN(s.tur, 32), kisi: Number.isInteger(s.kisi) ? SAYI(s.kisi, 0, 10000) : undefined, ozel: LISTE(s.ozel) })),
-    okuma: ALT(r.okuma, (o) => ({
-      model: METIN(o.model, 16), ms: SAYI(o.ms, 0, 600000), tur: METIN(o.tur, 32),
-      aciliyet: Number.isInteger(o.aciliyet) && o.aciliyet >= 1 && o.aciliyet <= 4 ? o.aciliyet : undefined,
-      kisi: Number.isInteger(o.kisi) ? SAYI(o.kisi, 0, 10000) : undefined, ozel: LISTE(o.ozel),
-      il: METIN(o.il, 80), ilce: METIN(o.ilce, 80), mahalle: METIN(o.mahalle, 120), sokak: METIN(o.sokak, 120), bina: METIN(o.bina, 120),
-    })),
   };
   return JSON.parse(JSON.stringify(t)); // drops undefined fields
 }
@@ -321,7 +315,7 @@ export function createAuthority({ identity, signer = null, now = Date.now, onRep
 
   // Most urgent first, then oldest first: the order a dispatcher works through. Each entry carries its warning
   // signs (sinyaller); a call its own sender withdrew sinks below the rest of its urgency level.
-  const asagi = (e) => e.sinyaller.some((s) => ['iptal-edildi', 'metin-ilgisiz', 'test-cihazi'].includes(s.kod));
+  const asagi = (e) => e.sinyaller.some((s) => ['iptal-edildi', 'test-cihazi'].includes(s.kod));
   // a call with a doubtful clock is placed by when it arrived
   const zaman = (e) => (e.saatSupheli ? e.receivedAt : e.sentAt);
   const sorted = () => {
@@ -381,9 +375,8 @@ export function sinyaller(e, butun, dizin = dizinle(butun)) {
   const r = e.report, out = [];
   const ekle = (kod, metin) => out.push({ kod, metin });
   if (!(r.tur in TEMEL)) ekle('bilinmeyen-tur', `Uygulamada olmayan durum türü: "${r.tur ?? '—'}"`);
-  // a call tapped in the official app always carries exactly the table's urgency; only typed calls (the phone's
-  // model) may differ, and then only to be more urgent
-  else if (r.kaynak !== 'telefon-modeli' && r.tur !== 'iptal' && r.aciliyet !== kuralAciliyet(r.tur, r.ozel ?? []))
+  // an app that names an urgency (before 0.8.0) names exactly the table's
+  else if (r.tur !== 'iptal' && r.aciliyet !== kuralAciliyet(r.tur, r.ozel ?? []))
     ekle('kural-disi', 'Aciliyet uygulamanın kuralıyla tutmuyor: değiştirilmiş bir uygulamadan gelmiş olabilir');
   const ayni = tum.filter((o) => o !== e && o.sender === e.sender && !EK.includes(o.report.tur) && Math.abs(o.sentAt - e.sentAt) < SAAT);
   if (!EK.includes(r.tur) && ayni.length >= 3) ekle('cok-cagri', `Aynı cihazdan bir saat içinde ${ayni.length + 1} çağrı`);
@@ -392,20 +385,8 @@ export function sinyaller(e, butun, dizin = dizinle(butun)) {
   const sonraki = cagrilari.filter((o) => o.sentAt > e.sentAt).reduce((m, o) => Math.min(m, o.sentAt), Infinity);
   if (!EK.includes(r.tur) && tum.some((o) => o.sender === e.sender && o.report.tur === 'iptal' && o.sentAt > e.sentAt && o.sentAt < sonraki))
     ekle('iptal-edildi', 'Gönderen sonradan "yanlışlıkla gönderdim / yardım gerekmiyor" dedi');
-  // the phone's model read the text (r.okuma): text that is no call for help at all is a sign of a joke or a forgery.
-  // Only a sign: a real caller may write badly, so the call stays listed with its urgency.
   if (/^(Apple )?(arm64|x86_64|i386)$|sdk_gphone|google_sdk|Emulator|Android SDK built for/i.test(r.cihaz?.model ?? ''))
     ekle('test-cihazi', `Simülatör ya da emülatörden gönderilmiş (${r.cihaz.model}): gerçek bir telefon değil`);
-  const o = r.okuma;
-  if (o && r.metin && !EK.includes(r.tur) && r.tur !== 'guvende') {
-    const adresVar = [o.il, o.ilce, o.mahalle, o.sokak, o.bina].some(Boolean);
-    if (o.tur === 'alakasiz')
-      ekle('metin-ilgisiz', 'Yazılan metin bir yardım çağrısına benzemiyor (telefonun dil modeli: ilgisiz mesaj); şaka ya da sahte olabilir');
-    else if (o.tur === 'bilgi' && !adresVar)
-      ekle('metin-istek-yok', 'Yazıda yardım isteği ya da adres yok (telefonun dil modeli: bilgi); seçilen durumla birlikte değerlendirin');
-    else if (o.tur in TEMEL && !EK.includes(o.tur) && o.tur !== r.tur && r.secim?.tur)
-      ekle('tur-farki', `Seçilen durum ile yazı farklı: seçilen "${TUR_AD[r.tur] ?? r.tur}", yazıdan anlaşılan "${TUR_AD[o.tur] ?? o.tur}"`);
-  }
   const metin = metinAnahtari(r);
   if (metin.length >= 10) {
     const cihaz = new Set((dizin.metin.get(metin) ?? []).filter((o) => Math.abs(o.sentAt - e.sentAt) < SAAT / 2).map((o) => o.sender));

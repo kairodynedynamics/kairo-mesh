@@ -6,7 +6,7 @@ options:
   deploymentTarget:
     iOS: "16.0"
 # KairoMesh: our app; it uses only KairoMeshKit's public API.
-# Demo: the build handed out for demos, like Android's "demo" build type: Release optimisation, no developer log on screen, the operator demo as its authority
+# Demo: the build handed out for demos, like Android's "demo" build type: Release optimisation, no developer log on screen, the public example code as its authority
 configs:
   Debug: debug
   Release: release
@@ -36,17 +36,17 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # GENERATE_INFOPLIST_FILE takes the bundle version from these, overriding Info.plist; iOS will not
         # install a bundle without CFBundleVersion (same numbers as the Android build)
-        MARKETING_VERSION: "0.9.0"
-        CURRENT_PROJECT_VERSION: "13"
+        MARKETING_VERSION: "0.9.1"
+        CURRENT_PROJECT_VERSION: "14"
         PRODUCT_MODULE_NAME: KairoMeshUygulama # not the name of the library's class
         # the central authority's code holds its server address, kept out of this public repo: a release build is given
         # it on the command line (xcodebuild KM_MERKEZ_KURUM=...); without it the build carries no authority
         KM_MERKEZ_KURUM: ""
         KM_EK_KOK: ""
       configs:
-        # debug and demo builds: the operator demo's code, approved by the public test root (test/kok-test)
+        # debug and demo builds: the example authority's code (test/kurum-kodu-ornek.json), approved by the public test root (test/kok-test)
         Debug: &demo
-          KM_MERKEZ_KURUM: "mdUshEx3g4fN93giVHNo85Sj514ZAnJmwzN2mBU/bTU=;tIp0lLyJX6b7Co+dC7Ipt5BjJBNZXUzbnk9UVuDqQy4=;https://kairodynedynamics.com/operator;KairoMesh Operatör Demo - test;W5eevjIWZV2sLHFwyYrsWO9EjfyGC6fZYSf/Zm94HxcKPMr/1DnYSCW4QQpiTL/hm/fHl6EhtlcIXO6VMlWCBA=="
+          KM_MERKEZ_KURUM: "rgExj/KgKZhYcPxK/NqXSk3/nmndBd5JIsybQuPvEXg=;9sbrD4AbOZNuhvB+CDzzHS+lxvMaqOmg5eulfRvSH7k=;https://kurum.example;Test Kurumu (yalnız test);epNYkhZFP0A8TRWKthNdQg0KDvNv8fwfdUA2DI5r/v6Uz+3wXYe2jrn/WFPJ8+9MpXv1/zJNzndXsG1N5tPXBA=="
           KM_EK_KOK: "mCZWxnPAXq0pTVoc5wwzaPbHgJvMARPQX626+hmR+zs="
         Demo: *demo
     dependencies:

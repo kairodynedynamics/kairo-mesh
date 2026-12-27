@@ -1,5 +1,10 @@
 [
  {
+  "tarih": "2026-12-27",
+  "baslik": "0.9.1: art arda dokunuşlar ve kendini toparlayan Bluetooth",
+  "metin": "Kendi incelememizde bulduğumuz ciddi bir hatayı düzelttik: yanlışlıkla 'Güvendeyim'e basan biri 10 saniye içinde yardım isterse, telefon bunu aynı dokunuş sanıp çağrıyı göndermiyordu. Artık yalnız aynı formun ikinci dokunuşu tekrar sayılıyor; en son neye basıldıysa o geçerli. Yardım gerekmediğini bildirince konum araması hemen duruyor. Telefonun saati geri alınsa da çağrı yeniden gönderilmeye devam ediyor. Bluetooth taraması başlayamazsa kendiliğinden yeniden deneniyor. Bu davranışlar her sürümde otomatik testlerle sınanıyor; Bluetooth düzeltmeleri gerçek telefonda henüz denenmedi."
+ },
+ {
   "tarih": "2026-12-26",
   "baslik": "0.9.0: tek ekran ve başka uygulamalara gömülebilen kütüphane",
   "metin": "Uygulamanın ağ kısmı Android ve iOS için ayrı birer kütüphane oldu; mevcut bir afet uygulaması kendi ekranını koruyarak KairoMesh'i içine alabiliyor. Kendi uygulamamız da aynı kütüphaneyi kullanıyor. Ekran sadeleşti: ne olduğunu seçin ya da yazın, gönderin. Çağrı yola çıkınca dört adım görünüyor: çağrı yolda, kurum aldı, ekip yolda, ekip arıyor. Kurumun yanıtı da çağrı gibi telefondan telefona geri taşınıyor. Kütüphanenin gerçek telefonlarda ve üçüncü taraf bir uygulamada denenmesi sırada."

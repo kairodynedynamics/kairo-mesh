@@ -24,7 +24,7 @@ final class Temsilci: NSObject, UIApplicationDelegate {
         }
         #if DEBUG
         // UI tests: a build without an authority, or one at an address that does not exist, so a simulator with internet
-        // never puts test calls on the live operator demo's dashboard
+        // never puts test calls on a live dashboard
         let argumanlar = ProcessInfo.processInfo.arguments
         if argumanlar.contains("-demoKurumYok") { mesh.denemeKurumu = "" }
         if argumanlar.contains("-testKurumu") { mesh.denemeKurumu = "rgExj/KgKZhYcPxK/NqXSk3/nmndBd5JIsybQuPvEXg=;9sbrD4AbOZNuhvB+CDzzHS+lxvMaqOmg5eulfRvSH7k=;https://kurum.example;Test Kurumu (yalnız test);epNYkhZFP0A8TRWKthNdQg0KDvNv8fwfdUA2DI5r/v6Uz+3wXYe2jrn/WFPJ8+9MpXv1/zJNzndXsG1N5tPXBA==" } // test/kurum-kodu-ornek.json

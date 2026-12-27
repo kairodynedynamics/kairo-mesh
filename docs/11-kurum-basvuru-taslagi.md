@@ -14,7 +14,8 @@ Pilot kurum (AFAD il müdürlüğü, 112 merkezi veya belediye afet birimi) ile 
 > İnternete ulaşan ilk telefon çağrıyı kurumunuzun sunucusuna iletir. Pano üzerinden konum,
 > kişi sayısı ve durum bilgisini görebilirsiniz.
 >
-> Teknik altyapı hazırdır (Android + iOS, 116 otomatik test, bağımsız güvenlik simülasyonu).
+> Çalışan bir araştırma prototipidir (Android + iOS, 170 dolayında otomatik test). Gerçek telefonlarla saha
+> denemesi ve bağımsız güvenlik denetimi henüz yapılmadı; ilkini sizinle yapmak istiyoruz.
 > Mağaza yayınından önce bir kurumla pilot anlaşma gereklidir; uygulamaya gömülecek kurum
 > kodunu ancak yetkili bir makamın kök anahtarı onaylayabilir.
 >
@@ -28,11 +29,11 @@ Pilot kurum (AFAD il müdürlüğü, 112 merkezi veya belediye afet birimi) ile 
 | Çağrıyı kim görür? | Yalnız kurum: uçtan uca şifreleme (Noise X, X25519, ChaCha20-Poly1305). |
 | Asılsız çağrı? | 112'yi asılsız aramakla aynı; gönderenin anahtarı kayıtlıdır (docs/09). |
 | Altyapı ne gerektirir? | Bir sunucu (VM yeterli), Node.js, TLS sertifikası. Kurulum: docs/07. |
-| Maliyet? | Uygulama vatandaş için ücretsiz. Kurum kullanımı kurum lisansıyla; sunucu maliyeti kurumun, yıllık ~100–500 TL (küçük VM). |
+| Maliyet? | Uygulama vatandaş için ücretsiz. Kurum kullanımı kurum lisansıyla; sunucu kurumundur (mevcut bir sanal makine yeterli). |
 | KVKK? | Gizlilik metni hazır (kairodynedynamics.com/gizlilik). Veri sorumlusu kurumdur. |
 | Mağaza yayını? | Kurum kodu gömülünce Play Store ve App Store'a başvurulur (docs/10). |
-| Bluetooth menzili? | ~30–80 m açık alanda; telefonlar birbirine aktararak mesafe uzar. |
-| Pil tüketimi? | BLE düşük güç; ölçüm: 8 saatte ~%3–5 (cihaza göre değişir). |
+| Bluetooth menzili? | Henüz ölçmedik; saha denemesinin ilk sorusu budur (docs/12). Telefonlar birbirine aktararak mesafe uzar. |
+| Pil tüketimi? | Gerçek telefonda henüz ölçülmedi. Pil %10'un altına inince ya da güç tasarrufunda telefon başkasının çağrısını taşımaz. |
 
 ## Pilot için minimum gereksinim
 

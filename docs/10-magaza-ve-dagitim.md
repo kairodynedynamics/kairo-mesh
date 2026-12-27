@@ -1,6 +1,6 @@
 # 10 — Mağaza ve dağıtım: Play Console ve App Store Connect'e girilecekler
 
-Bu belge, mağaza formlarına girilecek yanıtları ve gerekçe metinlerini tek yerde toplar. Yanıtlar uygulamanın 0.9.0 sürümündeki koda göre yazılmıştır. Kod değişirse bu belge de güncellenmelidir. Gizlilik politikası: https://kairodynedynamics.com/gizlilik
+Bu belge, mağaza formlarına girilecek yanıtları ve gerekçe metinlerini tek yerde toplar. Yanıtlar uygulamanın 0.9.1 sürümündeki koda göre yazılmıştır. Kod değişirse bu belge de güncellenmelidir. Gizlilik politikası: https://kairodynedynamics.com/gizlilik
 
 ## 1. Derlemeler
 
@@ -48,8 +48,8 @@ Android imza anahtarı `internal/anahtarlar/android/` altında durur (git'e girm
 ### Mağaza metni
 
 - **Kısa açıklama (80 karakter):** Şebeke çöktüğünde yardım çağrınız telefondan telefona kuruma ulaşır.
-- **Uzun açıklama:** "KairoMesh, deprem gibi afetlerde internet ve baz istasyonu çalışmazken yardım çağrınızı Bluetooth ile yakındaki telefonlara verir. Çağrı, internete ulaşan ilk telefon üzerinden kuruma iletilir. Çağrınız kurumun anahtarıyla şifrelenir; taşıyan telefonlar içeriğini okuyamaz. Kurum aldığında telefonunuz bunu size gösterir. Dört büyük düğme, 5 saniyelik iptal, sesli sinyal; yazmak isterseniz telefon Türkçe mesajınızı internet olmadan anlar. Hesap yok, reklam yok, izleme yok."
-- **Ekran görüntüleri:** `site/statik/uygulama/*.png` (beş adet). 0.6.0 ekranıyla yenilenmeli.
+- **Uzun açıklama:** "KairoMesh, deprem gibi afetlerde internet ve baz istasyonu çalışmazken yardım çağrınızı Bluetooth ile yakındaki telefonlara verir. Çağrı, internete ulaşan ilk telefon üzerinden kuruma iletilir. Çağrınız kurumun anahtarıyla şifrelenir; taşıyan telefonlar içeriğini okuyamaz. Kurum aldığında telefonunuz bunu size gösterir. Altı büyük düğme, 5 saniyelik iptal, sesli sinyal; isterseniz kendi cümlenizle yazarsınız, kurumda görevli okur. Kurumun yanıtı da size aynı yoldan döner. Hesap yok, reklam yok, izleme yok."
+- **Ekran görüntüleri:** `site/statik/uygulama/*.png` (beş adet, 0.9.0 ekranı).
 
 ## 3. App Store
 
@@ -70,7 +70,7 @@ Formların yanıtları (bölüm 2 ve 3) şimdiden hazırdır; kod geldiğinde ya
 
 1. **Play Console** hesabı (25 $). Paket adı `com.kairodyne.mesh`. Play App Signing açılmalı, yükleme anahtarı olarak `internal/anahtarlar/android/` verilmeli.
 2. **Apple Developer Program** (99 $/yıl). Bundle ID `com.kairodyne.KairoMesh`; imzalama ekibi `project.yml`'ye yazılmalı.
-3. **Kurumsal e-posta adresi**: gizlilik sayfasına ve iki mağazaya iletişim adresi olarak.
+3. **İletişim adresi**: gizlilik sayfasında ve iki mağazada iletisim@kairodynedynamics.com.
 4. **Kurum kodu**: AFAD, 112 ya da pilot belediyeyle sözleşme. Kurumun kök onaylı kodu release derlemesine gömülür (`docs/07`).
 5. **Avukat**: KVKK aydınlatma metninin son hâli, asılsız ihbar sorumluluğu, şifreleme ihracat beyanı.
 6. **Gerçek cihaz tatbikatı**: en az iki Android (biri Samsung ya da Xiaomi) ve bir iPhone. Ekran kilitliyken taşıma, yeniden başlatma sonrası taşıma, Android–iPhone arasında arka planda keşif (aşağıdaki sınıra bakın).

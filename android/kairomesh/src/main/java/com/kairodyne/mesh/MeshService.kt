@@ -77,7 +77,7 @@ internal class MeshService : Service() {
         kurum?.let { show("KURUM ${it.url} ad=${it.ad}") }
         profile.cagri.let { c -> KairoMesh.guncelle { it.copy(calisiyor = true, cagri = c, geriAlinabilir = profile.oncekiAcil != null) } }
         // a newly met phone is greeted at once, but never more often than the node's 2-second budget allows
-        transport.onPeer = { main.post { if (System.currentTimeMillis() - lastTick >= BUSY_MS) { main.removeCallbacks(ticker); ticker.run() } } }
+        transport.onPeer = { main.post { if (SystemClock.elapsedRealtime() - lastTick >= BUSY_MS) { main.removeCallbacks(ticker); ticker.run() } } }
         bluetoothBaslat()
         main.post(ticker)
         // a call that was being prepared when the app died goes out now; once only (if preparing it is what kills
@@ -115,6 +115,8 @@ internal class MeshService : Service() {
     // AtomicFile: fsync before the rename, so a battery dying mid-write leaves the previous copy, never an empty one
     private val kayitDosyasi by lazy { android.util.AtomicFile(java.io.File(filesDir, "tasinan.txt")) }
     private val yazici = java.util.concurrent.Executors.newSingleThreadExecutor()
+    /** The caller's orders (a call, a correction, a resend), one after another: what was tapped last is what counts. */
+    private val isler = java.util.concurrent.Executors.newSingleThreadExecutor()
     @Volatile private var sonKayitIzi = -1L
     private var sonYazim = 0L
 
@@ -124,8 +126,8 @@ internal class MeshService : Service() {
         if (iz == sonKayitIzi) return
         // shortcut: the whole store is rewritten on a change; a kit holding thousands of calls does so at most every
         // 10 s (a crash loses at most what came in meanwhile). An append-only file if a kit ever needs less than that.
-        if (!hemen && node.carrying > 200 && System.currentTimeMillis() - sonYazim < 10_000) return
-        sonYazim = System.currentTimeMillis()
+        if (!hemen && node.carrying > 200 && SystemClock.elapsedRealtime() - sonYazim < 10_000) return
+        sonYazim = SystemClock.elapsedRealtime()
         sonKayitIzi = iz
         val metin = node.kayit().toByteArray()
         val yaz = Runnable {
@@ -218,17 +220,21 @@ internal class MeshService : Service() {
     private fun yenidenGonder(satir: String = "ACIL_YENIDEN") {
         val bekleyen = profile.bekleyenAcil ?: return
         profile.bekleyenZaman = System.currentTimeMillis()
-        Thread {
+        isler.execute {
             try {
-                val id = synchronized(this) { acil(bekleyen) }
-                cagriYaz { c ->
-                    // "Geri al" puts back the withdrawn call, or the one "I am safe" had replaced: a new call to the authority
-                    if (c == null || satir == "GERI_ALINDI") SonCagri.rapordan(bekleyen, System.currentTimeMillis(), listOf(id))
-                    else c.copy(idler = c.idler + id)
+                // the screen's record in the same lock as the envelope: a receipt may come within milliseconds
+                val id = synchronized(this) {
+                    acil(bekleyen).also { id ->
+                        cagriYaz { c ->
+                            // "Geri al" puts back the withdrawn call, or the one "I am safe" had replaced: a new call to the authority
+                            if (c == null || satir == "GERI_ALINDI") SonCagri.rapordan(bekleyen, System.currentTimeMillis(), listOf(id))
+                            else c.copy(idler = c.idler + id)
+                        }
+                    }
                 }
                 show("$satir id=$id saat=${saat()}")
             } catch (e: RuntimeException) { hata("Çağrı yeniden gönderilemedi: ${e.message}") }
-        }.start()
+        }
     }
 
     private fun kitBitti(neden: String) { show(neden); KairoMesh.olay(Olay.KIT_BITTI, KIT_BITTI[neden]!!) }
@@ -274,7 +280,8 @@ internal class MeshService : Service() {
             KairoMesh.guncelle { it.copy(calisiyor = false, hazirlaniyor = false, internet = false, yakin = 0) }
         }
         sirenKapat()
-        yazici.shutdown() // what is queued is still written
+        isler.execute { yazici.shutdown() } // after the last order, so what it wrote is written in order
+        isler.shutdown() // what is queued is still done
         main.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -359,18 +366,20 @@ internal class MeshService : Service() {
         val p = form.split("|", limit = 4)
         if (p.size < 4 || (p[0] !in Cagri.TURLER && p[3].isBlank())) return hata("Çağrının türü ya da metni gerekli.")
         if (kurum == null) return hata("Bu sürümde çağrıların gideceği kurum tanımlı değil.")
-        // a second tap within a few seconds is the same call, not a new one
-        if (System.currentTimeMillis() - sonCagri < 10_000) {
+        // the same form again within a few seconds is a second tap, not a new call. A different one always goes: "I am
+        // safe" tapped by mistake must never swallow the call for help made right after it, nor the other way round
+        if (form == sonForm && SystemClock.elapsedRealtime() - sonCagri < 10_000) {
             show("ACIL_ZATEN id=- saat=${saat()}")
             if (profile.bekleyenForm == null) KairoMesh.guncelle { it.copy(hazirlaniyor = false) } // else the first tap is still being prepared
             return KairoMesh.olay(Olay.CAGRI_ZATEN_YOLDA, "Çağrınız zaten yolda; tekrar göndermeniz gerekmez.")
         }
-        sonCagri = System.currentTimeMillis()
+        sonForm = form
+        sonCagri = SystemClock.elapsedRealtime()
         KairoMesh.guncelle { it.copy(hazirlaniyor = true) }
         if (!tekrar) { profile.bekleyenForm = form; profile.formTekrarlandi = false }
         // a fresh GPS fix and the proof of work take a moment: off the main thread, then queued
         // under the node lock
-        Thread {
+        isler.execute {
             try {
                 show("KONUM_ALINIYOR")
                 val loc = konum()
@@ -381,21 +390,30 @@ internal class MeshService : Service() {
                 val tur = secilen ?: "yardim"
                 val json = Cagri.rapor(tur, kisi, ozel.toSet(), p[3], loc?.latitude, loc?.longitude, loc?.accuracy, loc?.time ?: System.currentTimeMillis(),
                     secim = secim, cihaz = cihaz())
-                val id = synchronized(this) { acil(json).also { kaydet(hemen = true) } }
                 // "I am safe" (or a new call) replaces the pending call: kept, so a mistaken tap can be undone
                 val onceki = profile.bekleyenAcil.takeIf { tur == "guvende" }
-                profile.oncekiAcil = onceki
-                profile.bekleyenAcil = json // on disk before the screen says it was sent
-                profile.bekleyenZaman = System.currentTimeMillis()
-                cagriYaz { SonCagri(tur, kisi, System.currentTimeMillis(), listOf(id), if (loc != null) "var" else if (konumIzni()) "aranıyor" else "izin yok") }
-                profile.bekleyenForm = null
-                konumTakip(loc)
+                // all in one lock: with internet the receipt may come within milliseconds, and it must find this call
+                val id = synchronized(this) {
+                    acil(json).also { id ->
+                        kaydet(hemen = true)
+                        profile.oncekiAcil = onceki
+                        profile.bekleyenAcil = json // on disk before the screen says it was sent
+                        profile.bekleyenZaman = System.currentTimeMillis()
+                        cagriYaz { SonCagri(tur, kisi, System.currentTimeMillis(), listOf(id), if (loc != null) "var" else if (konumIzni()) "aranıyor" else "izin yok") }
+                    }
+                }
+                if (profile.bekleyenForm == form) profile.bekleyenForm = null // else the next one, waiting its turn
+                if (tur != "guvende") konumTakip(loc) // someone safe is not searched for
                 show("ACIL_GONDERILDI id=$id tur=$tur konum=${if (loc != null) "var" else "yok"} saat=${saat()}" +
                     (if (!transport.acik) " bluetooth=kapali" else "") + (if (onceki != null) " onceki=var" else ""))
-                KairoMesh.guncelle { it.copy(hazirlaniyor = false) }
+                if (profile.bekleyenForm == null) KairoMesh.guncelle { it.copy(hazirlaniyor = false) }
                 KairoMesh.olay(Olay.CAGRI_GONDERILDI, "Çağrınız yola çıktı")
-            } catch (e: Throwable) { profile.bekleyenForm = null; sonCagri = 0; hata("Çağrı gönderilemedi: ${e.message}") } // the next tap is a new try
-        }.start()
+            } catch (e: Throwable) { // the next tap is a new try
+                if (profile.bekleyenForm == form) profile.bekleyenForm = null
+                sonForm = ""
+                hata("Çağrı gönderilemedi: ${e.message}")
+            }
+        }
     }
 
     /** Undoes a correction or "I am safe": the call it replaced is pending again and goes out once more at once. */
@@ -406,24 +424,29 @@ internal class MeshService : Service() {
         yenidenGonder("GERI_ALINDI")
     }
 
+    /** The last form sent and when (elapsed time: the phone's clock may be set back). */
+    @Volatile private var sonForm = ""
     @Volatile private var sonCagri = 0L
 
     /** The caller sent a call by mistake, or no longer needs help: a correction for the earlier call [ref]. */
     private fun duzelt(ref: String) {
         if (kurum == null) return hata("Bu sürümde çağrıların gideceği kurum tanımlı değil.")
-        Thread {
+        main.post { konumTakipBitir() } // no help needed: the location is no longer looked for or sent
+        isler.execute {
             try {
+                val onceki = profile.bekleyenAcil
                 val id = synchronized(this) {
                     val d = Cagri.duzeltme(ref, System.currentTimeMillis())
-                    acil(d, takip = true).also { kaydet(hemen = true) }
+                    acil(d, takip = true).also { id ->
+                        kaydet(hemen = true)
+                        profile.oncekiAcil = onceki
+                        profile.bekleyenAcil = null // the earlier call is no longer resent (unless the correction is undone)
+                        cagriYaz { it?.copy(iptal = id, aldi = 0) }
+                    }
                 }
-                val onceki = profile.bekleyenAcil
-                profile.oncekiAcil = onceki
-                profile.bekleyenAcil = null // the earlier call is no longer resent (unless the correction is undone)
-                cagriYaz { it?.copy(iptal = id, aldi = 0) }
                 show("DUZELTME_GONDERILDI id=$id ref=$ref saat=${saat()}" + if (onceki != null) " onceki=var" else "")
             } catch (e: RuntimeException) { hata("Düzeltme gönderilemedi: ${e.message}") }
-        }.start()
+        }
     }
 
     private fun konumIzni() = KairoMesh.konumIzniVar(this)
@@ -443,6 +466,12 @@ internal class MeshService : Service() {
      * listening to GPS for a few minutes and sends the first good fix as a follow-up the dashboard shows with the call.
      */
     private var konumDinleyici: android.location.LocationListener? = null
+
+    private fun konumTakipBitir() {
+        getSystemService(LocationManager::class.java).removeUpdates(konumDinleyici ?: return)
+        konumDinleyici = null
+        runCatching { startForeground(BILDIRIM, bildirim(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) }
+    }
 
     private fun konumTakip(ilk: Location?) {
         if (!konumIzni()) { show("KONUM_IZNI_YOK"); return KairoMesh.olay(Olay.KONUM_IZNI_YOK, "Konum izni kapalı: kurtarıcılar yerinizi bilemez.") }
@@ -515,7 +544,7 @@ internal class MeshService : Service() {
 
     private val ticker = object : Runnable {
         override fun run() {
-            lastTick = System.currentTimeMillis()
+            lastTick = SystemClock.elapsedRealtime()
             val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = battery?.let { 100 * it.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) / it.getIntExtra(BatteryManager.EXTRA_SCALE, 100) } ?: 100
             val charging = (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
@@ -528,7 +557,8 @@ internal class MeshService : Service() {
             transport.setLowPower(!charging && (!power.isInteractive || !relay || level < 50))
             val (carrying, duyulan) = synchronized(this@MeshService) { node.relay = relay; node.tick(); kaydet(); duyurulariGoster(); node.carrying to node.yakin() }
             transport.temizle()
-            if (kurum != null && profile.bekleyenAcil != null && System.currentTimeMillis() - profile.bekleyenZaman > YENIDEN_MS) yenidenGonder()
+            // a time in the future: the clock was set back, and waiting for it to catch up could take days
+            if (kurum != null && profile.bekleyenAcil != null && System.currentTimeMillis() - profile.bekleyenZaman !in 0..YENIDEN_MS) yenidenGonder()
             kit?.let { if (it.bitis <= simdi()) kitKapat("KIT_SURESI_DOLDU") }
             if (carrying > 0 || profile.bekleyenAcil != null) uyandir()
             val peers = transport.peerCount
@@ -556,8 +586,8 @@ internal class MeshService : Service() {
      * needs no special permission.
      */
     private fun uyandir() {
-        if (System.currentTimeMillis() - sonAlarm < 5 * 60_000L) return
-        sonAlarm = System.currentTimeMillis()
+        if (sonAlarm != 0L && SystemClock.elapsedRealtime() - sonAlarm < 5 * 60_000L) return
+        sonAlarm = SystemClock.elapsedRealtime()
         getSystemService(android.app.AlarmManager::class.java).setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
             android.os.SystemClock.elapsedRealtime() + UYANMA_MS, uyanma())
     }
@@ -622,7 +652,7 @@ internal class MeshService : Service() {
         KairoMesh.guncelle { it.copy(sesCaliyor = false) }
     }
 
-    private fun saat() = SimpleDateFormat("HH:mm", Locale("tr")).format(Date())
+    private fun saat() = SimpleDateFormat("HH:mm", Locale.forLanguageTag("tr")).format(Date())
 
     /** The log the emulator and field tests read (docs/12); the public build has none (gunluksuz.pro). */
     private fun show(line: String) { Log.i(BleTransport.TAG, line) }

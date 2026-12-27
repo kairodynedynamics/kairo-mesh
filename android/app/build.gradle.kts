@@ -12,8 +12,8 @@ android {
         applicationId = "com.kairodyne.mesh"
         minSdk = 29 // Android 10: foreground service types; see kairomesh/build.gradle.kts
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.9.0"
+        versionCode = 14
+        versionName = "0.9.1"
         // An extra root that may approve authority codes. Release builds trust only the production root built into the
         // library, whose private half is kept offline; debug and demo builds also trust the public test root
         // (test/kok-test) so tests and emulators can mint codes.
@@ -32,10 +32,11 @@ android {
             keyAlias = imza.getProperty("keyAlias"); keyPassword = imza.getProperty("keyPassword")
         }
     }
-    // the operator demo (kairodynedynamics.com/operator), approved by the public test root
-    val demoKurum = "mdUshEx3g4fN93giVHNo85Sj514ZAnJmwzN2mBU/bTU=;tIp0lLyJX6b7Co+dC7Ipt5BjJBNZXUzbnk9UVuDqQy4=;https://kairodynedynamics.com/operator;KairoMesh Operatör Demo - test;W5eevjIWZV2sLHFwyYrsWO9EjfyGC6fZYSf/Zm94HxcKPMr/1DnYSCW4QQpiTL/hm/fHl6EhtlcIXO6VMlWCBA=="
+    // the public example authority (test/kurum-kodu-ornek.json): it has no server, so test calls go nowhere. A demo
+    // with a live panel is built with -PtestKurumDosyasi (below)
+    val demoKurum = "rgExj/KgKZhYcPxK/NqXSk3/nmndBd5JIsybQuPvEXg=;9sbrD4AbOZNuhvB+CDzzHS+lxvMaqOmg5eulfRvSH7k=;https://kurum.example;Test Kurumu (yalnız test);epNYkhZFP0A8TRWKthNdQg0KDvNv8fwfdUA2DI5r/v6Uz+3wXYe2jrn/WFPJ8+9MpXv1/zJNzndXsG1N5tPXBA=="
     // the central authority's code holds its server address, kept out of this public repo: read from the private key
-    // folder at build time (UYGULAMA-APK-URET.bat); without it the release build carries no authority
+    // folder at build time (the private menu, KAIROMESH.bat); without it the release build carries no authority
     val merkezKurum = rootProject.file("../internal/anahtarlar/afad/kurum-kodu.txt").takeIf { it.exists() }
         ?.readText()?.trim() ?: ""
     val testKoku = "mCZWxnPAXq0pTVoc5wwzaPbHgJvMARPQX626+hmR+zs="
@@ -56,8 +57,8 @@ android {
             manifestPlaceholders["kurum"] = demoKurum
         }
         // the build handed out for demos: a release build (not debuggable, https only, no automation extras) whose
-        // only authority is the built-in operator demo. It trusts the test root because that is what approved the
-        // demo code; nothing from outside can set another code, since the app has no field and takes no extras.
+        // only authority is the built-in demo code. It trusts the test root because that is what approved that
+        // code; nothing from outside can set another code, since the app has no field and takes no extras.
         create("demo") {
             initWith(getByName("release"))
             // keeps its log: the field test (docs/12) reads ranges and deliveries from it

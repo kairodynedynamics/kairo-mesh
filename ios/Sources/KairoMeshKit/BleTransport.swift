@@ -34,6 +34,7 @@ final class BleTransport: NSObject, CBCentralManagerDelegate, CBPeripheralManage
     /// Phones seen while every slot was taken (iOS reports a phone once per scan, so they are remembered), oldest first.
     private var sirada: [CBPeripheral] = []
     private static let turSuresi: TimeInterval = 60
+    private var sonTarama = ProcessInfo.processInfo.systemUptime
 
     var peerCount: Int { peers.values.filter { $0.characteristic != nil }.count }
     /// Connections being set up count too, but only until `baglanmaSuresi` runs out.
@@ -77,6 +78,7 @@ final class BleTransport: NSObject, CBCentralManagerDelegate, CBPeripheralManage
     /// (a scan left running in the background reports a phone once and then only rarely).
     func uyan() {
         guard central.state == .poweredOn else { return }
+        sonTarama = ProcessInfo.processInfo.systemUptime
         central.stopScan()
         central.scanForPeripherals(withServices: [Self.service])
     }
@@ -86,6 +88,9 @@ final class BleTransport: NSObject, CBCentralManagerDelegate, CBPeripheralManage
     func centralManagerDidUpdateState(_ c: CBCentralManager) {
         guard c.state == .poweredOn else {
             log(c.state == .unauthorized ? "BLUETOOTH_IZNI_YOK" : "BLUETOOTH_KAPALI")
+            // iOS drops every connection without telling: kept, they would count as phones in reach and never be
+            // connected to again once Bluetooth is back
+            peers = [:]; sirada = []
             return onDurum(false)
         }
         c.scanForPeripherals(withServices: [Self.service])
@@ -115,6 +120,9 @@ final class BleTransport: NSObject, CBCentralManagerDelegate, CBPeripheralManage
     /// left to send makes way: without this a phone in a crowd would talk to the same seven for ever, and seven silent
     /// devices could cut it off from everyone else (as on Android).
     func temizle() {
+        // a scan reports each phone once: without a fresh one, a phone whose connection failed or that walked away
+        // and came back would never be tried again
+        if ProcessInfo.processInfo.systemUptime - sonTarama > Self.turSuresi { uyan() }
         guard central.state == .poweredOn, !sirada.isEmpty else { return }
         if peerCount + bekleyen >= Self.maxPeers {
             guard let eski = peers.values.filter({ $0.characteristic != nil && $0.queue.isEmpty && Date().timeIntervalSince($0.baslangic) > Self.turSuresi })

@@ -3,7 +3,7 @@ import Foundation
 /// The emergency screen's choices, as the JSON record the authority receives. Same table and rule as Android
 /// (Kurum.kt `Cagri`).
 public enum Cagri {
-    // Natural disasters only, not everyday emergencies (those go to 112): the four large buttons are the
+    // Natural disasters only, not everyday emergencies (those go to 112): the buttons are the
     // life-threatening disaster situations (docs/08-acil-ekran.md). No urgency levels: every call is urgent. Two
     // kinds, so the authority can give them to different operators: rescue, and needs (shelter, food and water).
     public static let turler: [(String, String)] = [("enkaz", "Enkaz altındayım"), ("saglik", "Yaralı var"), ("yangin", "Yangın / gaz"),

@@ -53,6 +53,8 @@ internal class BleTransport(private val context: Context, private val onFrame: (
     private val dinlenen = HashMap<String, Long>()
     private var server: BluetoothGattServer? = null
     private var lowPower: Boolean? = null
+    /** When the scan failed to start (Android refuses a fifth start within 30 s), or 0: a phone that does not scan is deaf. */
+    @Volatile private var taramaHatasi = 0L
     private val reklamlar = ArrayList<AdvertisingSetCallback>()
     /**
      * Random 4 bytes in every advertisement of this phone. Each advertising set (normal, long range) gets its own
@@ -194,7 +196,11 @@ internal class BleTransport(private val context: Context, private val onFrame: (
             peers.entries.removeAll { (_, p) -> (p.characteristic == null && p.baslangic < kurulma).also { if (it) runCatching { p.gatt.disconnect(); p.gatt.close() } } }
         }
         // new nonce every 15 minutes: the advertisements restart with it
-        if (acik && SystemClock.elapsedRealtime() - nonceZamani > NONCE_MS) lowPower?.let { lowPower = null; setLowPower(it) }
+        val taramaYok = taramaHatasi != 0L && SystemClock.elapsedRealtime() - taramaHatasi > TARAMA_ARA_MS
+        if (acik && (taramaYok || SystemClock.elapsedRealtime() - nonceZamani > NONCE_MS)) {
+            taramaHatasi = 0L
+            lowPower?.let { lowPower = null; setLowPower(it) }
+        }
     }
 
     /**
@@ -272,7 +278,7 @@ internal class BleTransport(private val context: Context, private val onFrame: (
             // rssi and phy are logged for the field test: they are the range measurement
             Log.i(TAG, "connecting $address phy=${if (coded) "uzun" else "normal"} rssi=${result.rssi}")
         }
-        override fun onScanFailed(errorCode: Int) = Log.w(TAG, "scan failed $errorCode").let {}
+        override fun onScanFailed(errorCode: Int) { Log.w(TAG, "scan failed $errorCode"); taramaHatasi = SystemClock.elapsedRealtime() }
     }
 
     private val clientCallback = object : BluetoothGattCallback() {
@@ -344,6 +350,7 @@ internal class BleTransport(private val context: Context, private val onFrame: (
         // a phone advertises at least once a second, and even a low-power scan hears it every few seconds
         private const val SESSIZ_MS = 60_000L
         private const val KURULMA_MS = 20_000L
+        private const val TARAMA_ARA_MS = 35_000L // past Android's 30-second window
         private const val TUR_MS = 60_000L // a HELLO round and its transfers take seconds
         private const val DINLENME_MS = 120_000L
     }

@@ -13,10 +13,9 @@
       <thead><tr><th>Bilgi</th><th>Neden</th><th>Ne zaman</th></tr></thead>
       <tbody>
         <tr><td>Seçtiğiniz durum, kişi sayısı, yanınızdakiler ve yazdığınız metin</td><td>Kurtarma ekibinin ne olduğunu bilmesi</td><td>Yalnız "Çağrıyı gönder", "Güvendeyim" ya da "Yanlışlıkla gönderdim" düğmesine bastığınızda</td></tr>
-        <tr><td>Telefonun konumu (GPS) ve konumun doğruluğu</td><td>Kurtarıcıların sizi bulması</td><td>Çağrıyla birlikte. Daha iyi bir konum bulunursa çağrıdan sonraki 5 dakika içinde bir kez daha gönderilir.</td></tr>
+        <tr><td>Telefonun konumu (GPS) ve konumun doğruluğu</td><td>Kurtarıcıların sizi bulması</td><td>Çağrıyla birlikte. Daha iyi bir konum bulunursa çağrıdan sonraki 5 dakika içinde bir kez daha gönderilir; yardım gerekmediğini bildirirseniz arama hemen durur.</td></tr>
         <tr><td>Telefonun modeli, işletim sistemi sürümü, uygulama sürümü ve pil düzeyi</td><td>Görevlinin çağrıyı değerlendirmesi (örneğin pili biten bir telefon)</td><td>Çağrıyla birlikte</td></tr>
         <tr><td>Telefonun açık anahtarı (uygulamanın kendi ürettiği kimlik)</td><td>Aynı telefondan gelen çağrıların, düzeltmelerin ve konum güncellemelerinin birbirine bağlanması</td><td>Her çağrıda</td></tr>
-        <tr><td>Telefonun yazınızdan çıkardığı özet (durum, adres)</td><td>Görevlinin yazınızı hızlı okuması. Okumayı internet olmadan telefonun kendisi yapar.</td><td>Yazı yazdıysanız çağrıyla birlikte</td></tr>
       </tbody>
     </table></div>
     <p>Adınız, telefon numaranız, rehberiniz ve fotoğraflarınız hiçbir zaman toplanmaz. Uygulamanın hesabı ya da kayıt adımı yoktur.</p>
@@ -37,12 +36,13 @@
 <section class="bolum">
   <div class="sar">
     <h2>Telefonunuzda ne kalır?</h2>
-    <p>Kimlik anahtarınız telefonun güvenli deposunda kalır (Android Keystore, iOS Anahtar Zinciri). Kurumun henüz almadığı son çağrınız ve başkaları için taşıdığınız şifreli çağrılar, telefon yeniden başlasa da kaybolmasın diye uygulamanın kendi klasöründe tutulur. Uygulamayı silince hepsi silinir.</p>
+    <p>Kimlik anahtarınız telefonun güvenli deposunda kalır (Android Keystore, iOS Anahtar Zinciri). Son çağrınız, kurumun yanıtları ve başkaları için taşıdığınız şifreli çağrılar, telefon yeniden başlasa da kaybolmasın diye uygulamanın kendi klasöründe tutulur. Uygulamayı silince hepsi silinir.</p>
     <h2>İzinler</h2>
     <ul class="liste">
       <li><strong>Yakındaki cihazlar / Bluetooth:</strong> Çağrıların telefondan telefona taşınması için. Bluetooth taraması konum bulmak için kullanılmaz.</li>
       <li><strong>Konum (uygulama kullanılırken):</strong> Konumunuzun çağrıya eklenmesi için. Konum yalnız çağrıyla birlikte gönderilir. Çağrı anında taze bir konum hazır olsun diye uygulama açıldığında bir kez okunur, ama gönderilmez. Çağrıdan sonraki 5 dakika boyunca daha iyi bir konum aranır; ekranı kilitleseniz de bu sürer ve telefon bunu durum çubuğunda gösterir.</li>
-      <li><strong>Bildirimler:</strong> "Kurum çağrınızı aldı" bildirimi ve kurum duyuruları için.</li>
+      <li><strong>Konum "her zaman" (yalnız iPhone, isteğe bağlı):</strong> Kilitli iPhone'un, yakınına KairoMesh kurulu bir telefon gelince uyanıp çağrı taşıyabilmesi için. Bu izinle konumunuz okunmaz, kaydedilmez ve gönderilmez.</li>
+      <li><strong>Bildirimler:</strong> Kurumun çağrınızı aldığını, size yanıtını ve duyurularını göstermek için.</li>
     </ul>
   </div>
 </section>
@@ -51,6 +51,6 @@
   <div class="sar">
     <h2>Haklarınız (KVKK madde 11)</h2>
     <p>Çağrınızla ilgili bilgiye erişme, düzeltilmesini ya da silinmesini isteme haklarınızı çağrıyı alan kuruma karşı kullanırsınız; çünkü verinin sorumlusu o kurumdur. Operatör demosuna gönderilen çağrılar için başvurularınızı Kairodyne Dynamics'e iletebilirsiniz. Demodaki çağrılar en çok 30 gün saklanır.</p>
-    <p class="soluk kucuk">Kairodyne Dynamics iletişim adresi: kurumsal e-posta adresi yayına alınınca buraya eklenecektir. Bu metin, uygulamanın 0.6.2 sürümü için yazılmıştır.</p>
+    <p class="soluk kucuk">İletişim: <a href="mailto:iletisim@kairodynedynamics.com">iletisim@kairodynedynamics.com</a>. Bu metin, uygulamanın 0.9.1 sürümü için yazılmıştır.</p>
   </div>
 </section>

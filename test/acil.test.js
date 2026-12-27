@@ -175,7 +175,7 @@ test('acil: warning signs mark forged urgency, floods, copied text and withdrawn
   assert.equal(birler.at(-1), birler.find((e) => kodlar(e).includes('iptal-edildi')), 'a withdrawn call sinks within its level');
 });
 
-test('acil: a correction withdraws only the call just before it; the dispatcher sees what was tapped and what the phone read', async () => {
+test('acil: a correction withdraws only the call just before it; the dispatcher sees what was tapped', async () => {
   const id = createIdentity();
   const a = createAuthority({ identity: id });
   const s = createIdentity();
@@ -183,8 +183,7 @@ test('acil: a correction withdraws only the call just before it; the dispatcher 
   // the user's own test: a first call, a second call, then "sent by mistake" for the second
   gonder({ v: 1, tur: 'enkaz', aciliyet: 1, ozel: ['hamile'] }, 300);
   gonder({ v: 1, tur: 'enkaz', aciliyet: 1, kisi: 2, ozel: ['cocuk', 'yasli'], metin: 'üsküdar yavuztürk mahallesi',
-    secim: { tur: 'enkaz', kisi: 2, ozel: ['cocuk', 'yasli'], evil: '<script>' },
-    okuma: { model: 'kodlayici', ms: 140, tur: 'enkaz', aciliyet: 1, il: 'İstanbul', mahalle: 'Yavuztürk', ozel: [], fazla: 'x'.repeat(9) } }, 200);
+    secim: { tur: 'enkaz', kisi: 2, ozel: ['cocuk', 'yasli'], evil: '<script>' }, okuma: { tur: 'enkaz' } }, 200);
   gonder({ v: 1, tur: 'iptal', aciliyet: 4, iptal_ref: 'x' }, 100);
   const cagri = a.reports.filter((e) => e.report.tur === 'enkaz');
   const iptalli = cagri.filter((e) => e.sinyaller.some((x) => x.kod === 'iptal-edildi'));
@@ -192,9 +191,7 @@ test('acil: a correction withdraws only the call just before it; the dispatcher 
   assert.equal(iptalli[0].report.kisi, 2, 'the second call, the one just before the correction');
   const r = iptalli[0].report;
   assert.deepEqual(r.secim, { tur: 'enkaz', kisi: 2, ozel: ['cocuk', 'yasli'] }, 'unknown fields are dropped');
-  assert.equal(r.okuma.model, 'kodlayici');
-  assert.equal(r.okuma.mahalle, 'Yavuztürk');
-  assert.equal(r.okuma.fazla, undefined);
+  assert.equal(r.okuma, undefined, 'what older apps read from the text is not kept');
 });
 
 test('acil: the sending device is kept, and a later location fix belongs to its call', async () => {
@@ -210,28 +207,6 @@ test('acil: the sending device is kept, and a later location fix belongs to its 
   assert.ok(!enkaz.sinyaller.some((s) => s.kod === 'konum-yok'), 'the later fix counts as a location');
   assert.deepEqual(enkaz.report.cihaz, cihaz);
   assert.equal(sonKonum(enkaz, a.reports).report.konum.enlem, 36.2);
-});
-
-test('acil: text the phone read as no call for help is flagged and sinks within its level, but stays listed', () => {
-  const id = createIdentity();
-  const a = createAuthority({ identity: id });
-  const gonder = (r, n) => a.receive(addWork(seal(createIdentity(), id.pub, Buffer.concat([Buffer.alloc(16, n), sentNow(-n * 1000), Buffer.from(JSON.stringify(r))]))));
-  const konum = { enlem: 41, boylam: 29 };
-  const okuma = (tur, ek = {}) => ({ model: 'kodlayici', ms: 100, tur, aciliyet: 4, ozel: [], ...ek });
-  // the user's own fake: "another emergency" + "pregnant" tapped, and a joke typed
-  gonder({ v: 1, tur: 'yardim', aciliyet: 1, ozel: ['hamile'], metin: 'şaka', konum, secim: { tur: 'yardim', ozel: ['hamile'] }, okuma: okuma('alakasiz') }, 300);
-  gonder({ v: 1, tur: 'yardim', aciliyet: 1, ozel: ['hamile'], metin: 'fıkra', konum, secim: { tur: 'yardim', ozel: ['hamile'] }, okuma: okuma('bilgi') }, 250);
-  // a real call that only gives an address: not flagged
-  gonder({ v: 1, tur: 'enkaz', aciliyet: 1, ozel: [], metin: 'yavuztürk mah', konum, secim: { tur: 'enkaz' }, okuma: okuma('bilgi', { mahalle: 'Yavuztürk' }) }, 200);
-  // tapped "rubble", wrote about a fire: both are shown
-  gonder({ v: 1, tur: 'enkaz', aciliyet: 1, ozel: [], metin: 'yangın var', konum, secim: { tur: 'enkaz' }, okuma: okuma('yangin') }, 100);
-  const kod = (m) => a.reports.find((e) => e.report.metin === m).sinyaller.map((s) => s.kod);
-  assert.deepEqual(kod('şaka'), ['metin-ilgisiz']);
-  assert.deepEqual(kod('fıkra'), ['metin-istek-yok']);
-  assert.deepEqual(kod('yavuztürk mah'), []);
-  assert.deepEqual(kod('yangın var'), ['tur-farki']);
-  assert.equal(a.reports.length, 4, 'nothing is hidden');
-  assert.equal(a.reports.filter((e) => e.report.aciliyet === 1).at(-1).report.metin, 'şaka', 'the joke sinks to the bottom of level 1');
 });
 
 test('acil: an envelope the authority refuses for good (422) is dropped by the gateway, not re-uploaded all day', async () => {

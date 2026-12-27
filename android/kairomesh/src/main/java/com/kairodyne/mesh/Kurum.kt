@@ -25,8 +25,9 @@ internal class Kurum(val pub: ByteArray, val signPub: ByteArray, val url: String
     /** Is the local ÇİM answering? Checked at most every 20 s, off the caller's thread. */
     fun yerelErisilebilir(): Boolean {
         val y = yerel ?: return false
-        if (System.currentTimeMillis() - sonYoklama > 20_000) {
-            sonYoklama = System.currentTimeMillis()
+        val simdi = android.os.SystemClock.elapsedRealtime() // the phone's clock may be set back
+        if (sonYoklama == 0L || simdi - sonYoklama > 20_000) {
+            sonYoklama = simdi
             thread(name = "kairo-cim-yokla") {
                 yerelVar = runCatching { YerelHttp.istek(y, "/saglik", null).first == 200 }.getOrDefault(false)
             }

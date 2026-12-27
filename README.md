@@ -11,7 +11,7 @@ For natural disasters that take the network down. Not for everyday emergencies: 
 [![Live demo](https://img.shields.io/badge/live_demo-run_the_simulation-2da77a?style=for-the-badge)](https://kairodynedynamics.com/simulasyon.html)
 
 ![status](https://img.shields.io/badge/status-research_prototype-f2b134)
-![tests](https://img.shields.io/badge/tests-166_passing-2da77a)
+![tests](https://img.shields.io/badge/tests-171_passing-2da77a)
 ![dependencies](https://img.shields.io/badge/dependencies-0-2da77a)
 ![node](https://img.shields.io/badge/node-24-8b949e)
 ![licence](https://img.shields.io/badge/licence-source--available-8b949e)
@@ -77,7 +77,7 @@ Tag `T` changes daily and only the recipient's contacts can compute it. A strang
 Node 24, no dependencies.
 
 ```bash
-npm test          # 85 tests
+npm test          # 84 tests
 npm run bench     # the measurement tables (a few minutes)
 node src/cli.js   # chat over the local network
 ```
@@ -96,7 +96,7 @@ Or skip the install and [run the simulation in your browser](https://kairodynedy
 | ✅ | Working node that chats over a local network |
 | ✅ | Android app with Bluetooth LE transport, byte-compatible with the JS node; courier delivery verified on three emulators |
 | ✅ | Swift core for iOS (`ios/`), byte-compatible with the JS and Kotlin nodes |
-| ✅ | 85 tests in JS (attacks, real-world courier scenarios, Noise vector checks, emergency, answers, announcement and authority-code scenarios), 46 in Kotlin, 35 in Swift, 2 UI tests on iPhone and iPad |
+| ✅ | 84 tests in JS (attacks, real-world courier scenarios, Noise vector checks, emergency, answers, announcement and authority-code scenarios), 52 in Kotlin, 35 in Swift, 2 UI tests on iPhone and iPad |
 | ✅ | Embeddable library for Android (`android/kairomesh`, 0.2 MB) and iOS (`KairoMeshKit`): an existing app keeps its own screen and gets the whole mesh; our app uses the same public API. Embedding it needs a commercial licence; not yet tried in a third-party app or on real phones |
 | ✅ | The authority's answers ("team on its way", "team searching", a message) travel back through the mesh, sealed to the caller |
 | ✅ | Authority codes must be approved by a root key built into the app: a fake "new AFAD code" cannot redirect calls and locations ([setup](docs/07-kurum-kurulumu.md), Turkish) |

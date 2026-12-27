@@ -131,12 +131,15 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
         let bilinen = tur.map { t in Cagri.turler.contains { $0.0 == t } } ?? !metin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         guard bilinen else { return hata("Çağrının türü ya da metni gerekli.") }
         guard kurum != nil else { return kurumYok() }
-        // a second tap within a few seconds is the same call, not a new one
-        guard Date().timeIntervalSince(sonGonderme) >= 10 else {
+        // the same form again within a few seconds is a second tap, not a new call. A different one always goes: "I am
+        // safe" tapped by mistake must never swallow the call for help made right after it, nor the other way round
+        let iz = "\(tur ?? "")|\(kisi ?? 0)|\(ozel.sorted())|\(metin)", simdi = ProcessInfo.processInfo.systemUptime
+        guard iz != sonForm || simdi - sonGonderme >= 10 else {
             show("ACIL_ZATEN")
             olay?(.cagriZatenYolda, "Çağrınız zaten yolda; tekrar göndermeniz gerekmez.")
             return
         }
+        sonForm = iz
         // on disk before anything slow, so the call survives iOS ending the app now
         var form: [String: Any] = ["ozel": ozel.sorted(), "metin": metin]
         if let tur { form["tur"] = tur }
@@ -155,6 +158,7 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
         baslat()
         guard durum.calisiyor, let ref = durum.cagri?.idler.last, durum.cagri?.geriCekildi == false else { return }
         guard kurum != nil else { return kurumYok() }
+        if konumTakipBitis != nil { konumTakipBitir() } // no help needed: the location is no longer looked for or sent
         do {
             let id = try acil(Cagri.duzeltme(ref: ref), takip: true)
             kaydet()
@@ -277,7 +281,8 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
 
     // MARK: the call
 
-    private var sonGonderme = Date.distantPast
+    /// The last form sent and when (uptime: the phone's clock may be set back).
+    private var sonForm = "", sonGonderme: TimeInterval = 0
 
     /// Changes what the screen shows about the caller's call, on disk first.
     private func cagriYaz(_ f: (inout SonCagri?) -> Void) {
@@ -319,7 +324,7 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
 
     /// Without a `tur` the call goes as "another emergency" and people at the authority read the text.
     private func gonder(tur: String?, kisi: Int?, ozel: Set<String>, metin: String) {
-        sonGonderme = Date()
+        sonGonderme = ProcessInfo.processInfo.systemUptime
         durum.hazirlaniyor = true
         // the proof of work takes a moment: after the screen has shown that the call is being prepared
         DispatchQueue.main.async { [weak self] in self?.muhurle(tur, kisi, ozel.filter { k in Cagri.ozel.contains { $0.0 == k } }, metin) }
@@ -327,7 +332,7 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
 
     private func muhurle(_ secilen: String?, _ kisi: Int?, _ ozel: Set<String>, _ metin: String) {
         // stopped meanwhile: the form is still on disk and goes at the next `baslat`
-        guard durum.calisiyor else { sonGonderme = .distantPast; return }
+        guard durum.calisiyor else { sonForm = ""; return }
         let loc = durum.konumIzni == true ? location.location : nil // the freshest fix: asked for whenever the app came on screen
         let tur = secilen ?? "yardim"
         var secim: [String: Any] = ["ozel": ozel.sorted()] // what the caller tapped (see Kurum.kt)
@@ -352,7 +357,7 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
             if tur != "guvende" { konumTakip(loc) }
         } catch {
             defaults.removeObject(forKey: "bekleyenForm")
-            sonGonderme = .distantPast // the next tap is a new try
+            sonForm = "" // the next tap is a new try
             hata("Çağrı gönderilemedi: \(error)")
         }
     }
@@ -370,13 +375,13 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
 
     // MARK: the beat
 
-    private var sonTick = Date.distantPast
-    private func uyanikTick() { if Date().timeIntervalSince(sonTick) >= 2 { tick() } }
+    private var sonTick: TimeInterval = 0
+    private func uyanikTick() { if ProcessInfo.processInfo.systemUptime - sonTick >= 2 { tick() } }
 
     private func tick() {
         guard durum.calisiyor else { return }
         timer?.invalidate()
-        sonTick = Date()
+        sonTick = ProcessInfo.processInfo.systemUptime
         let device = UIDevice.current
         let charging = device.batteryState == .charging || device.batteryState == .full
         // batteryLevel is -1 where it is unknown (the simulator): treat that as enough
@@ -393,7 +398,8 @@ public final class KairoMesh: NSObject, ObservableObject, CLLocationManagerDeleg
         d.yakin = max(node.yakin(), bagli) // heard from, or connected to
         if d != durum { durum = d }
         if kurum != nil, defaults.string(forKey: "bekleyenAcil") != nil,
-           Date().timeIntervalSince1970 - defaults.double(forKey: "bekleyenZaman") > 6 * 3600 { yenidenGonder() }
+           // a time in the future: the clock was set back, and waiting for it to catch up could take days
+           !(0...6 * 3600.0).contains(Date().timeIntervalSince1970 - defaults.double(forKey: "bekleyenZaman")) { yenidenGonder() }
         // HELLOs only matter to phones in range, and only often while there is mail to offer them
         let next: TimeInterval = bagli > 0 && node.carrying > 0 ? 2 : 10
         timer = Timer.scheduledTimer(withTimeInterval: next, repeats: false) { [weak self] _ in self?.tick() }
