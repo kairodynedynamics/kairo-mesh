@@ -9,6 +9,7 @@ final class KairoMeshUITests: XCTestCase {
     private func launch(_ app: XCUIApplication, kurumYok: Bool = false, enBuyukYazi: Bool = false) {
         // never the live demo authority: CI simulators have internet, and their calls reached its dashboard
         app.launchArguments = kurumYok ? ["-demoKurumYok"] : ["-testKurumu"]
+        app.launchArguments.append("-uzunGeriSayim")
         if enBuyukYazi { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -80,6 +81,7 @@ final class KairoMeshUITests: XCTestCase {
         XCTAssertTrue(app.buttons["iptal"].waitForExistence(timeout: 3))
         app.buttons["iptal"].tap()
         XCTAssertFalse(log(app, contains: "ACIL_GONDERILDI", timeout: 7), "cancelled during the countdown")
+        XCTAssertFalse(app.buttons["iptal"].exists)
         app.buttons["ana"].tap()
         app.buttons["hemenGonder"].tap()
         XCTAssertTrue(log(app, contains: "ACIL_GONDERILDI", timeout: 20))
@@ -106,7 +108,12 @@ final class KairoMeshUITests: XCTestCase {
     func testLargestText() throws {
         let app = XCUIApplication()
         launch(app, enBuyukYazi: true)
-        if app.buttons["duzelt"].exists || !app.buttons["tur_enkaz"].exists { throw XCTSkip("a call of another test is on the screen") }
+        if app.staticTexts["acilDurum"].exists { // the call of another test is on the screen
+            let baska = app.buttons["Başka bir çağrı yap"]
+            scrollTo(baska, in: app)
+            baska.tap()
+        }
+        XCTAssertTrue(app.buttons["tur_enkaz"].waitForExistence(timeout: 5))
         try ekran(app, "5-buyuk-ust")
         scrollTo(app.buttons["tur_gida_su"], in: app)
         try ekran(app, "6-buyuk-orta")

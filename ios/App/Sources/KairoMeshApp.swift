@@ -448,6 +448,9 @@ struct ContentView: View {
         guard tur != nil || yazili else { bilgi = "Önce durumunuzu seçin ya da kısaca yazın."; return }
         guard d.kurum != nil else { return } // the card on top says why
         geriSayim = 5 // a stray tap must not send a call: five seconds with a large CANCEL, then it goes by itself
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uzunGeriSayim") { geriSayim = 60 } // a CI simulator can need more than five seconds for a tap
+        #endif
     }
 
     private func gonder() { // no situation chosen: the phone reads it from the text

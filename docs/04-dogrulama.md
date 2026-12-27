@@ -125,7 +125,7 @@ Gerçek telefonda pil yüzdesi olarak tüketim ölçülmedi; emülatörün pili 
 - Bu bilgisayarda: Windows içindeki Ubuntu'da (WSL) Swift 6.0.3, `D:\Android\swift` altında. Çalıştırma: `bash ios/test-linux.sh`.
 - 35 test geçiyor (`bash ios/test-linux.sh`): JavaScript test vektörleriyle bayt bayt aynı çıktı, JavaScript'in mühürlediği zarfı açma ve JavaScript düğümünün mesajını alma; ters yönde JavaScript, Swift düğümünün çerçevelerini okur (`node android/interop-check.mjs ios/.build/interop-from-swift.json`). Kurye, iki kuryenin aynı anda teslimi, teslim haberinin yayılması, rastgele çerçeve (Swift'te dizi taşması çökme demektir, bu yüzden her uzunluk sınanır), yeniden başlatma sonrası tekrar ve zaman damgası taşması testleri.
 - iPhone uygulaması (`ios/App`, SwiftUI + CoreBluetooth): Android ile aynı Bluetooth düzeni, kimlik Keychain'de (yalnız bu cihaz), teslim edilenler gösterilmeden önce kaydedilir.
-- Bulut testi (`.github/workflows/ci.yml`, her gönderimde): GitHub'ın macOS makinesinde çekirdek CryptoKit ile test edilir, uygulama derlenir ve **iPhone 16 Pro ile iPad Pro simülatörlerinde** hem çekirdek testleri hem arayüz testleri geçer. Arayüz testi: durum seçimi ve geri alma, 5 saniyelik iptal, gönderme.
+- Bulut testi (`.github/workflows/ios.yml`; elle ya da sürüm dallarında): GitHub'ın macOS makinesinde çekirdek CryptoKit ile test edilir, uygulama derlenir ve **bir iPhone ile bir iPad simülatöründe** hem çekirdek testleri hem arayüz testleri koşar. Arayüz testi: durum seçimi ve geri alma, 5 saniyelik iptal, gönderme, geri çekme, en büyük yazı boyu; Apple'ın etiket ve dokunma alanı denetimi.
 - Doğrulanmayan: iPhone'lar arası Bluetooth. iOS simülatörlerinde Bluetooth yoktur; gerçek iPhone gerekir.
 
 ## Doğrulanmayanlar
