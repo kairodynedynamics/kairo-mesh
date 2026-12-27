@@ -64,4 +64,4 @@ satırda durur: "Enkaz altındayım · 3 kişi · bebek · konumunuz". Bir sorun
 - **Dokunma geri bildirimi:** Her düğme basılınca %96'ya küçülür ve yaylanarak geri döner. Seçimde, gönderirken ve iptalde kısa titreşim olur. Telefonda hareket azaltma açıksa animasyonlar kapanır.
 - **Neden ne çok açık ne çok koyu:** Saf beyaz karanlıkta göz alır. Koyu tema güneşte ve kısık parlaklıkta okunmaz.
 - **Renk kullanımı:** Kırmızı yalnızca acil öğelerde, yeşil yalnızca olumlu durumlarda (internet var, kurum aldı) kullanılır.
-- **Boyutlar:** Dokunma alanları en az 56 dp, büyük durum düğmeleri 100 dp. Yazılar 15–26 sp.
+- **Boyutlar:** Düğmeler en az 56 dp, dokunulan her alan en az 48 dp, büyük durum düğmeleri 100 dp. Yazılar 15–26 sp.

@@ -46,7 +46,7 @@ Anahtar uygulamaya gömülü olduğu için resmî aşamaya geçişte kod değiş
 
 | Risk | Karşılık | Durum |
 |---|---|---|
-| Sahte acil çağrı | Kurum gönderenin kalıcı anahtarını görür; tekrar eden sahte kaynak engellenebilir. 112'yi asılsız meşgul etmenin yasal yaptırımı uygulama içinde hatırlatılır. | Anahtar kayıtta var; engelleme kuralı kurumla birlikte yazılacak |
+| Sahte acil çağrı | Kurum gönderenin kalıcı anahtarını görür; tekrar eden sahte kaynak ayırt edilebilir. Uygulamada asılsız ihbar uyarısı yoktur. | Anahtar kayıtta var; engelleme kuralı kurumla birlikte yazılacak |
 | Telefonları sahte acil zarfla doldurmak | Her acil zarf 18 bitlik iş kanıtı taşır (gerçek bir çağrı için telefonda bir saniyenin altında, binlerce sahte çağrı için ciddi bir bedel). Taşıyıcılar kanıtsız zarfı reddeder; başkalarının acil zarfları için ayrı kota (24), dolunca en eskisi çıkar. Sunucu da kanıtsız zarfı reddeder. | Var (JS, Kotlin, Swift) |
 | Ağ geçidinin zarfı yüklememesi | Zarf 8 kopya taşınır; tek bir ağ geçidine bağlı değil | Var |
 | Sahte "ulaştı" bilgisi | Makbuzu yalnız kurum üretebilir | Var |
@@ -67,7 +67,7 @@ Kurum, ayrı bir Ed25519 imza anahtarıyla imzalı duyurular yayımlar (toplanma
 
 - `src/node.js` (ve `android/.../core/Node.kt`, `ios/Sources/KairoCore/Node.swift`, bayt bayt aynı): `sendEmergency(rapor)`, ağ geçidi görevi (`online`, `uplink`), acil önceliği, internet erişimine göre taşıyıcı puanı, `onEmergencyDelivered`, iş kanıtı ve acil kotası, imzalı duyurular (`authoritySign`, `downlink`, `onAnnouncement`).
 - `src/kurum.js`: kurum tarafı (`createAuthority`: iş kanıtı denetimi, tekrar eden zarfı bir kez kaydetme, JSON satırlarına kalıcı kayıt, imzalı duyuru üretme), HTTP ucu (`gatewayServer`: `POST /v1/acil`, `GET /v1/duyuru`; anahtarla korunan `GET /pano`, `GET /v1/acil`, `POST /v1/duyuru`), telefon tarafı (`httpUplink`, `httpDownlink`).
-- `test/acil.test.js` (8 senaryo), `AcilTest.kt` ve `AcilTests.swift` (4'er): menzildeki ağ geçidi, şebekesiz taşıyıcının sonradan yüklemesi, öncelik, tekrar ve sahte zarf, iş kanıtı olmayan zarfın reddi, imzalı duyurunun yayılması ve sahte/eski duyurunun reddi, sunucu yeniden başlatma, HTTP üzerinden uçtan uca. Platformlar arası: JS kurumu Kotlin ve Swift'in acil zarfını açar; Kotlin ve Swift, JS'nin imzaladığı duyuruyu doğrular.
+- `test/acil.test.js` (26 test), `AcilTest.kt` (6) ve `AcilTests.swift` (5): menzildeki ağ geçidi, şebekesiz taşıyıcının sonradan yüklemesi, öncelik, tekrar ve sahte zarf, iş kanıtı olmayan zarfın reddi, imzalı duyurunun yayılması ve sahte/eski duyurunun reddi, sunucu yeniden başlatma, HTTP üzerinden uçtan uca. Platformlar arası: JS kurumu Kotlin ve Swift'in acil zarfını açar; Kotlin ve Swift, JS'nin imzaladığı duyuruyu doğrular.
 
 Henüz yok: SMS yedeği. Kurumun panelli Merkez sunucusu (harita, hesaplar, ÇİM) bu depoda yer almaz (docs/07).
 

@@ -37,7 +37,7 @@ kotlin { explicitApi() } // everything a host can see is chosen, never leaked by
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303") // Android's org.json is a stub in local unit tests
+    testImplementation("org.json:json:20260719") // Android's org.json is a stub in local unit tests
     testImplementation("org.robolectric:robolectric:4.14.1") // the service itself, on a simulated Android
     robolectricAndroid("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7") // sdk 35, the newest robolectric 4.14.1 knows
 }

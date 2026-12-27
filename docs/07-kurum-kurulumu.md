@@ -8,7 +8,7 @@ Bu belge, KairoMesh'i kendi anahtarı ve sunucusuyla işletecek kurum (il afet b
 
 ## Gerekenler
 
-- Yurt içinde bir sunucu (sanal makine yeterli), Node.js 22 veya üstü.
+- Yurt içinde bir sunucu (sanal makine yeterli), Node.js 24 (testler bu sürümle koşar).
 - Bir alan adı ve TLS sertifikası. Sunucunun önüne ters vekil sunucu (nginx ya da Caddy) konur; uygulama HTTPS üzerinden bağlanır.
 
 ## 1. Anahtar üretimi (bir kez)
