@@ -27,7 +27,7 @@ import kotlin.concurrent.thread
 
 /** The service on a simulated Android, without a radio or a network: what it does with the caller's taps. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], manifest = Config.NONE)
+@Config(sdk = [35], manifest = Config.NONE)
 class MeshServiceTest {
     private val app get() = RuntimeEnvironment.getApplication()
 
